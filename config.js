@@ -2,26 +2,27 @@
    KONFIGURASI TOKO — WAJIB DIISI SEBELUM DEPLOY
    ========================================================= */
 
-// ==== SUPABASE ====
-const SUPABASE_URL = 'https://woemharrugfgxqsarkyx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_AgAZuYJE3fNgyde84BXuag_bg4R-G9C';
+// ==== SUPABASE (wajib diisi) ====
+// Ambil dari Supabase Dashboard → Project Settings → API
+const SUPABASE_URL = 'https://xxxxxxxxxxxxx.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 
-// ==== INFO TOKO ====
+// ==== INFO TOKO (wajib diisi) ====
 const STORE = {
   name:    'TOKO KELONTONG BERKAH',
   address: 'Jl. Merdeka No. 123, RT 04/RW 05',
   city:    'Jakarta Selatan',
   phone:   '0812-3456-7890',
-  wa:      '6281234567890'
+  wa:      '6281234567890'    // format 62xxx tanpa + dan tanpa 0
 };
 
 // ==== ONGKOS KIRIM (Rupiah) ====
 const ONGKIR = 5000;
 
-// ==== BATAS FOTO PRODUK ====
+// ==== BATAS FOTO (MB) ====
 const MAX_IMAGE_MB = 5;
 
-// ==== NAMA EDGE FUNCTIONS (jangan diubah) ====
+// ==== NAMA EDGE FUNCTIONS (JANGAN DIUBAH) ====
 const EDGE_FN_ADD_PRODUCT     = 'add-product';
 const EDGE_FN_DELETE_PRODUCT  = 'delete-product';
 const EDGE_FN_LIST_ORDERS     = 'list-orders';
