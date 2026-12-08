@@ -13,6 +13,7 @@ let query = '';
 let lastOrder = null;
 let adminPassword = sessionStorage.getItem('admin_pw') || null;
 let currentShareData = null;
+let posOfflineConfig = { enabled: false, device_id: null };
 
 /* =========================================================
    UTIL
@@ -25,12 +26,8 @@ function esc(str) {
   return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-function titleCase(s) {
-  return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-}
-function loadCart() {
-  try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; }
-}
+function titleCase(s) { return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
+function loadCart() { try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; } }
 function saveCart() { localStorage.setItem('cart', JSON.stringify(cart)); }
 function cartItems() {
   return Object.entries(cart).map(([id, qty]) => {
@@ -65,7 +62,9 @@ async function loadProducts(showToast = false) {
     <div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div>
     <p class="text-sm">Memuat produk...</p>
   </div>`;
-  const { data, error } = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
+  const { data, error } = await supabaseClient.from('products')
+    .select('id, name, price, category, image_url, created_at, stock_qty, low_stock_threshold, base_unit, sku, wholesale_price, wholesale_min_qty, track_stock, has_batch')
+    .order('created_at', { ascending: false });
   if (error) {
     console.error('loadProducts:', error);
     $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500">
@@ -111,14 +110,24 @@ function renderProducts() {
   }
   $('products').innerHTML = list.map(p => {
     const qty = cart[p.id] || 0;
-    return `<div class="product-card">
+    const stock = Number(p.stock_qty ?? 0);
+    const isTracked = p.track_stock === true;
+    const isOut = isTracked && stock <= 0;
+    const isLow = isTracked && stock > 0 && stock <= (Number(p.low_stock_threshold) || 5);
+    const badge = isOut ? '<span class="product-out-badge">HABIS</span>'
+      : isLow ? `<span class="product-low-badge">SISA ${stock}</span>` : '';
+    return `<div class="product-card ${isOut ? 'is-out' : ''}">
       <button class="product-share" onclick="event.stopPropagation();openShareProduct(${p.id})" title="Bagikan produk">📤</button>
+      ${badge}
       ${imgTag(p.image_url, p.name, 'product-img')}
       <h3 class="product-name">${esc(p.name)}</h3>
-      <p class="product-cat">${esc(p.category || 'Umum')}</p>
+      <p class="product-cat">${esc(p.category || 'Umum')}${isTracked ? ` • stok ${stock} ${esc(p.base_unit || 'pcs')}` : ''}</p>
       <div class="product-row">
         <span class="product-price">${fmt(p.price)}</span>
-        ${qty > 0 ? `<div class="qty-pill"><button onclick="dec(${p.id})" class="qty-btn">−</button><span class="qty-num">${qty}</span><button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button></div>` : `<button onclick="add(${p.id})" class="qty-add">+</button>`}
+        ${isOut ? `<span style="font-size:10px;color:#dc2626;font-weight:700">Stok habis</span>`
+          : qty > 0
+            ? `<div class="qty-pill"><button onclick="dec(${p.id})" class="qty-btn">−</button><span class="qty-num">${qty}</span><button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button></div>`
+            : `<button onclick="add(${p.id})" class="qty-add">+</button>`}
       </div>
     </div>`;
   }).join('');
@@ -127,7 +136,16 @@ function renderProducts() {
 /* =========================================================
    CART ACTIONS
    ========================================================= */
-function add(id) { cart[id] = (cart[id] || 0) + 1; saveCart(); refreshAll(); const p = products.find(x => String(x.id) === String(id)); if (p) toast(`✓ ${p.name} ditambahkan`); }
+function add(id) {
+  const p = products.find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (p.track_stock && Number(p.stock_qty) <= 0) return toast('❌ Stok habis');
+  const current = cart[id] || 0;
+  if (p.track_stock && current >= Number(p.stock_qty)) return toast(`⚠️ Maksimal ${p.stock_qty} ${p.base_unit || 'pcs'}`);
+  cart[id] = current + 1;
+  saveCart(); refreshAll();
+  toast(`✓ ${p.name} ditambahkan`);
+}
 function dec(id) { if (!cart[id]) return; cart[id]--; if (cart[id] <= 0) delete cart[id]; saveCart(); refreshAll(); }
 function removeItem(id) { delete cart[id]; saveCart(); refreshAll(); }
 function refreshAll() { renderProducts(); renderCart(); updateBadges(); updateSummary(); }
@@ -138,7 +156,11 @@ function updateBadges() {
   if (qty > 0) { badge.textContent = qty; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
   const fc = $('floatCart');
   const drawerOpen = $('cartDrawer').classList.contains('open');
-  if (qty > 0 && !drawerOpen) { $('floatCount').textContent = `${qty} item`; $('floatTotal').textContent = fmt(total); fc.classList.remove('hidden'); } else fc.classList.add('hidden');
+  if (qty > 0 && !drawerOpen) {
+    $('floatCount').textContent = `${qty} item`;
+    $('floatTotal').textContent = fmt(total);
+    fc.classList.remove('hidden');
+  } else fc.classList.add('hidden');
 }
 
 /* =========================================================
@@ -197,7 +219,7 @@ function gatherOrder() {
   const form = $('checkoutForm');
   if (!form.reportValidity()) return null;
   const E = form.elements;
-  const items = cartItems().map(i => ({ name: i.name, price: i.price, qty: i.qty }));
+  const items = cartItems().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, unit: i.base_unit || 'pcs' }));
   if (!items.length) { toast('Keranjang kosong'); return null; }
   const metode = E.metode.value;
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
@@ -252,6 +274,7 @@ async function submitOrder(e) {
     if (!win) toast('⚠️ Popup diblokir — izinkan popup untuk kirim WA');
     closeCheckout(); showSuccess(order);
     if (window.memberToken && typeof loadMemberDashboard === 'function') setTimeout(() => loadMemberDashboard(), 500);
+    if (typeof loadStockProducts === 'function' && adminPassword) setTimeout(() => loadStockProducts(), 800);
   } catch (err) {
     console.error(err); toast('❌ ' + (err.message || 'Gagal memproses order'));
   } finally { btn.disabled = false; btn.textContent = originalText; }
@@ -347,11 +370,28 @@ function openAdmin() {
   $('adminStatus').textContent = '';
 }
 function closeAdmin() { $('adminOverlay').classList.remove('show'); }
-function loginAdmin() { const pw = $('adminPw').value.trim(); if (!pw) return toast('Password wajib diisi'); adminPassword = pw; sessionStorage.setItem('admin_pw', pw); $('adminPw').value = ''; $('adminLogin').classList.add('hidden'); $('adminForm').classList.remove('hidden'); adminTab('add'); toast('Login berhasil ✓'); }
-function logoutAdmin() { adminPassword = null; sessionStorage.removeItem('admin_pw'); $('adminLogin').classList.remove('hidden'); $('adminForm').classList.add('hidden'); toast('Logout dari admin'); }
+function loginAdmin() {
+  const pw = $('adminPw').value.trim();
+  if (!pw) return toast('Password wajib diisi');
+  adminPassword = pw;
+  sessionStorage.setItem('admin_pw', pw);
+  $('adminPw').value = '';
+  $('adminLogin').classList.add('hidden');
+  $('adminForm').classList.remove('hidden');
+  adminTab('add');
+  toast('Login berhasil ✓');
+  if (typeof loadPosSettings === 'function') loadPosSettings();
+}
+function logoutAdmin() {
+  adminPassword = null;
+  sessionStorage.removeItem('admin_pw');
+  $('adminLogin').classList.remove('hidden');
+  $('adminForm').classList.add('hidden');
+  toast('Logout dari admin');
+}
 
 function adminTab(tab) {
-  ['add', 'list', 'orders', 'members', 'pos', 'analytics'].forEach(t => {
+  ['add', 'list', 'orders', 'members', 'pos', 'analytics', 'stock', 'settings'].forEach(t => {
     const pane = $('pane-' + t);
     const btn = $('tab-' + t);
     if (pane) pane.classList.toggle('hidden', t !== tab);
@@ -361,6 +401,12 @@ function adminTab(tab) {
   if (tab === 'orders') loadOrders();
   if (tab === 'members' && typeof loadAdminMembers === 'function') loadAdminMembers();
   if (tab === 'analytics' && typeof loadAdminAnalytics === 'function') loadAdminAnalytics();
+  if (tab === 'stock' && typeof initStockTab === 'function') initStockTab();
+  if (tab === 'pos' && typeof renderPosProducts === 'function') {
+    if (typeof stockProducts !== 'undefined' && !stockProducts.length && typeof loadStockProducts === 'function') loadStockProducts();
+    else { renderPosProducts(); renderPosCart(); }
+  }
+  if (tab === 'settings') loadPosSettings();
 }
 
 function previewImage(e) {
@@ -387,17 +433,39 @@ async function addProduct() {
   btn.disabled = true; status.textContent = '⏳ Mengunggah foto...';
   try {
     const formData = new FormData();
-    formData.append('name', name); formData.append('price', String(price));
-    formData.append('category', category); formData.append('adminPassword', adminPassword);
+    formData.append('name', name);
+    formData.append('price', String(price));
+    formData.append('category', category);
+    formData.append('adminPassword', adminPassword);
     formData.append('image', file);
+    formData.append('stock_qty', String(Number($('newStock')?.value) || 0));
+    formData.append('low_stock_threshold', String(Number($('newLowStock')?.value) || 5));
+    formData.append('base_unit', $('newBaseUnit')?.value.trim() || 'pcs');
+    formData.append('sku', $('newSku')?.value.trim() || '');
+    formData.append('cost_price', String(Number($('newCost')?.value) || 0));
+    formData.append('wholesale_price', String(Number($('newWholesale')?.value) || 0));
+    formData.append('wholesale_min_qty', String(Number($('newWholesaleMin')?.value) || 0));
+    formData.append('track_stock', $('newTrackStock')?.checked ? 'true' : 'false');
+    formData.append('has_batch', $('newHasBatch')?.checked ? 'true' : 'false');
+
     const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_ADD_PRODUCT, { body: formData });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     status.textContent = '✅ Produk berhasil ditambahkan!';
-    $('newName').value = ''; $('newPrice').value = ''; $('newCategory').value = '';
-    $('newImage').value = ''; $('imagePreview').classList.add('hidden');
-    $('uploadPlaceholder').classList.remove('hidden'); $('imagePreviewImg').src = '';
-    await loadProducts(); renderAdminProducts(); toast('Produk baru ditambahkan ✓');
+    ['newName','newPrice','newCategory','newSku','newCost','newWholesale','newWholesaleMin'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+    if ($('newStock')) $('newStock').value = '0';
+    if ($('newLowStock')) $('newLowStock').value = '5';
+    if ($('newBaseUnit')) $('newBaseUnit').value = 'pcs';
+    if ($('newHasBatch')) $('newHasBatch').checked = false;
+    if ($('newTrackStock')) $('newTrackStock').checked = true;
+    $('newImage').value = '';
+    $('imagePreview').classList.add('hidden');
+    $('uploadPlaceholder').classList.remove('hidden');
+    $('imagePreviewImg').src = '';
+    await loadProducts();
+    renderAdminProducts();
+    if (typeof loadStockProducts === 'function') loadStockProducts();
+    toast('Produk baru ditambahkan ✓');
   } catch (err) {
     console.error(err); status.textContent = '❌ ' + (err.message || 'Gagal'); toast('Gagal menambahkan produk');
   } finally { btn.disabled = false; }
@@ -422,6 +490,7 @@ async function deleteProduct(id) {
     if (data?.error) throw new Error(data.error);
     toast('Produk dihapus');
     await loadProducts(); renderAdminProducts();
+    if (typeof loadStockProducts === 'function') loadStockProducts();
   } catch (err) { toast('Gagal hapus: ' + (err.message || 'error')); }
 }
 
@@ -452,14 +521,9 @@ async function handleRefresh() {
   if (!btn || btn.disabled) return;
   btn.disabled = true;
   btn.classList.add('is-loading');
-  try {
-    await loadProducts(true);
-  } finally {
-    btn.classList.remove('is-loading');
-    btn.disabled = false;
-  }
+  try { await loadProducts(true); }
+  finally { btn.classList.remove('is-loading'); btn.disabled = false; }
 }
-
 function updateClearBtnVisibility() {
   const btn = $('btnClearSearch');
   if (!btn) return;
@@ -478,19 +542,81 @@ function initSearch() {
   });
   updateClearBtnVisibility();
 }
-
 function clearSearch() {
-  $('search').value = '';
-  query = '';
-  activeCat = 'Semua';
-  updateClearBtnVisibility();
-  renderCategories();
-  renderProducts();
+  $('search').value = ''; query = ''; activeCat = 'Semua';
+  updateClearBtnVisibility(); renderCategories(); renderProducts();
   const input = $('search');
   input.focus();
   input.classList.add('search-focus-anim');
   setTimeout(() => input.classList.remove('search-focus-anim'), 400);
 }
+
+/* =========================================================
+   POS OFFLINE SETTINGS
+   ========================================================= */
+async function loadPosSettings() {
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_POS_OFFLINE, { body: { action: 'get-status' } });
+    if (error) throw error;
+    posOfflineConfig = data || { enabled: false };
+    renderPosSettings();
+  } catch (err) {
+    const el = $('posSettingsStatus');
+    if (el) el.textContent = 'Gagal cek status: ' + err.message;
+  }
+}
+function renderPosSettings() {
+  const el = $('posSettingsStatus');
+  if (!el) return;
+  if (posOfflineConfig.enabled) {
+    el.innerHTML = `✅ <b>POS Offline AKTIF</b><br><small>Device ID: ${esc(posOfflineConfig.device_id || '-')}</small>`;
+    el.style.background = '#dcfce7';
+    el.style.color = '#15803d';
+  } else {
+    el.innerHTML = `⛔ <b>POS Offline NONAKTIF</b>`;
+    el.style.background = '#fee2e2';
+    el.style.color = '#991b1b';
+  }
+}
+async function togglePosOffline() {
+  if (!adminPassword) return toast('Login admin dulu');
+  const wantEnabled = !posOfflineConfig.enabled;
+  const msg = wantEnabled
+    ? 'Aktifkan POS Offline?\n\nPastikan Anda sudah set PIN kasir. Kasir akan membuka halaman pos-offline.html di device ini.'
+    : 'Nonaktifkan POS Offline?\n\nKasir tidak akan bisa mengakses halaman POS.';
+  if (!confirm(msg)) return;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_POS_OFFLINE, {
+      body: { action: 'toggle', adminPassword, enabled: wantEnabled }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    posOfflineConfig = { enabled: data.enabled, device_id: data.device_id };
+    renderPosSettings();
+    toast(wantEnabled ? '✓ POS Offline diaktifkan' : '✓ POS Offline dinonaktifkan');
+    if (wantEnabled) {
+      setTimeout(() => {
+        if (confirm('Buka halaman POS sekarang?')) window.open('pos-offline.html', '_blank');
+      }, 500);
+    }
+  } catch (err) { toast('❌ ' + err.message); }
+}
+async function setPosPin() {
+  if (!adminPassword) return toast('Login admin dulu');
+  const pin = prompt('Set PIN kasir (4-8 digit angka):', '');
+  if (!pin) return;
+  if (!/^\d{4,8}$/.test(pin)) return toast('❌ PIN harus 4-8 digit angka');
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_POS_OFFLINE, {
+      body: { action: 'set-pin', adminPassword, pin }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    toast('✓ PIN kasir diset');
+    localStorage.setItem('pos_pin_hash', data.pin_hash);
+  } catch (err) { toast('❌ ' + err.message); }
+}
+function openPosOfflinePage() { window.open('pos-offline.html', '_blank'); }
 
 /* =========================================================
    INIT
