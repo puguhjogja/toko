@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>POS Kasir — Toko Kelontong</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="pos-offline.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body class="pos-body">
+
+<div id="lockScreen" class="pos-lock">
+  <div class="pos-lock-card">
+    <div class="pos-lock-icon">🔐</div>
+    <h1 class="pos-lock-title">POS Kasir</h1>
+    <p class="pos-lock-sub" id="lockSub">Masukkan PIN kasir</p>
+    <div id="lockError" class="pos-lock-error hidden"></div>
+    <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+           placeholder="••••" class="pos-lock-input" autocomplete="off">
+    <button onclick="unlockPOS()" id="btnUnlock" class="pos-btn-primary">Buka POS</button>
+    <div class="pos-lock-footer">
+      <span id="netStatus" class="pos-net">📶 Memeriksa...</span>
+      <a href="index.html" class="pos-link">← Kembali ke toko</a>
+    </div>
+  </div>
+</div>
+
+<div id="posApp" class="hidden">
+  <header class="pos-header">
+    <div class="pos-header-left">
+      <button onclick="toggleSidebar()" class="pos-icon-btn" title="Menu">☰</button>
+      <div>
+        <h1 class="pos-title" id="posStoreName">POS Kasir</h1>
+        <p class="pos-subtitle">
+          <span id="posCashier">Kasir</span> •
+          <span id="posClock">--:--</span> •
+          <span id="syncStatus" class="pos-sync-badge">...</span>
+        </p>
+      </div>
+    </div>
+    <div class="pos-header-right">
+      <button onclick="openSyncStatus()" id="syncBtn" class="pos-icon-btn" title="Sinkronisasi">
+        🔄 <span id="pendingBadge" class="pos-badge hidden">0</span>
+      </button>
+      <button onclick="lockPOS()" class="pos-icon-btn" title="Kunci">🔒</button>
+    </div>
+  </header>
+
+  <div class="pos-search-wrap">
+    <div class="pos-search">
+      <span class="pos-search-icon">🔍</span>
+      <input id="posSearch" type="text" placeholder="Cari produk atau scan barcode..." class="pos-search-input" autocomplete="off">
+      <button onclick="clearPosSearch()" id="posSearchClear" class="pos-search-clear hidden">✕</button>
+    </div>
+    <div id="posCategories" class="pos-categories"></div>
+  </div>
+
+  <div class="pos-main">
+    <div class="pos-products-wrap">
+      <div id="posProductGrid" class="pos-product-grid"></div>
+    </div>
+
+    <div class="pos-cart-wrap">
+      <div class="pos-cart-header">
+        <h2>🛒 Keranjang</h2>
+        <button onclick="clearCart()" class="pos-text-btn">Kosongkan</button>
+      </div>
+      <div id="posCartItems" class="pos-cart-items"></div>
+      <div class="pos-cart-footer">
+        <div class="pos-total-row">
+          <span>Subtotal</span>
+          <span id="posSubtotal">Rp 0</span>
+        </div>
+        <div class="pos-total-row">
+          <span>Diskon</span>
+          <span id="posDiscountDisplay">Rp 0</span>
+        </div>
+        <div class="pos-total-row pos-total-big">
+          <span>Total</span>
+          <span id="posTotal">Rp 0</span>
+        </div>
+        <div class="pos-action-row">
+          <button onclick="openDiscountModal()" class="pos-btn-secondary">% Diskon</button>
+          <button onclick="openPaymentModal()" id="btnPay" class="pos-btn-primary" disabled>💵 Bayar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sidebarOverlay" class="pos-sidebar-overlay hidden" onclick="toggleSidebar()"></div>
+<aside id="posSidebar" class="pos-sidebar">
+  <div class="pos-sidebar-head">
+    <h2>Menu</h2>
+    <button onclick="toggleSidebar()" class="pos-icon-btn">✕</button>
+  </div>
+  <nav class="pos-sidebar-nav">
+    <button onclick="openHistory()" class="pos-nav-item"><span>📜</span> Riwayat Transaksi</button>
+    <button onclick="openReports()" class="pos-nav-item"><span>📊</span> Laporan</button>
+    <button onclick="openSettings()" class="pos-nav-item"><span>⚙️</span> Pengaturan Printer</button>
+    <button onclick="openBackup()" class="pos-nav-item"><span>💾</span> Backup / Restore</button>
+    <button onclick="syncNow(true)" class="pos-nav-item"><span>🔄</span> Sinkronisasi Sekarang</button>
+    <button onclick="refreshProductsCache()" class="pos-nav-item"><span>📦</span> Perbarui Produk</button>
+    <a href="index.html" class="pos-nav-item"><span>🏪</span> Kembali ke Toko</a>
+    <button onclick="lockPOS()" class="pos-nav-item" style="color:#dc2626"><span>🔒</span> Kunci POS</button>
+  </nav>
+</aside>
+
+<div id="paymentModal" class="pos-modal hidden">
+  <div class="pos-modal-content">
+    <h2>💵 Pembayaran</h2>
+    <div class="pos-payment-total">
+      <span>Total</span>
+      <span id="payTotalDisplay">Rp 0</span>
+    </div>
+    <div class="pos-payment-methods">
+      <button onclick="setPaymentMethod('Tunai')" data-method="Tunai" class="pos-pay-method active">💵 Tunai</button>
+      <button onclick="setPaymentMethod('QRIS')" data-method="QRIS" class="pos-pay-method">📱 QRIS</button>
+      <button onclick="setPaymentMethod('Transfer')" data-method="Transfer" class="pos-pay-method">🏦 Transfer</button>
+    </div>
+    <div id="cashSection">
+      <label class="pos-form-label">Uang Diterima</label>
+      <input id="payAmountInput" type="number" inputmode="numeric" class="pos-form-input" placeholder="0">
+      <div class="pos-quick-amounts">
+        <button onclick="setPayAmount(10000)">10rb</button>
+        <button onclick="setPayAmount(20000)">20rb</button>
+        <button onclick="setPayAmount(50000)">50rb</button>
+        <button onclick="setPayAmount(100000)">100rb</button>
+        <button onclick="setPayAmount(-1)">Uang Pas</button>
+      </div>
+      <div class="pos-change-row">
+        <span>Kembalian</span>
+        <span id="changeDisplay" class="pos-change">Rp 0</span>
+      </div>
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Nama Pelanggan (opsional)</label>
+      <input id="payCustomerName" type="text" class="pos-form-input" placeholder="Pelanggan">
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">No. HP (untuk kirim WA)</label>
+      <input id="payCustomerPhone" type="tel" class="pos-form-input" placeholder="08xxxxxxxxxx">
+    </div>
+    <div class="pos-modal-actions">
+      <button onclick="closePaymentModal()" class="pos-btn-secondary">Batal</button>
+      <button onclick="processPayment()" id="btnConfirmPay" class="pos-btn-primary">✓ Bayar & Cetak</button>
+    </div>
+  </div>
+</div>
+
+<div id="discountModal" class="pos-modal hidden">
+  <div class="pos-modal-content">
+    <h2>Diskon Transaksi</h2>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Tipe Diskon</label>
+      <div class="pos-discount-types">
+        <button onclick="setDiscountType('percent')" id="discPercentBtn" class="pos-pay-method active">%</button>
+        <button onclick="setDiscountType('fixed')" id="discFixedBtn" class="pos-pay-method">Rp</button>
+      </div>
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Nilai Diskon</label>
+      <input id="discountInput" type="number" inputmode="numeric" class="pos-form-input" placeholder="0">
+    </div>
+    <div class="pos-modal-actions">
+      <button onclick="closeDiscountModal()" class="pos-btn-secondary">Batal</button>
+      <button onclick="applyDiscount()" class="pos-btn-primary">Terapkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="receiptModal" class="pos-modal hidden">
+  <div class="pos-modal-content pos-receipt-modal">
+    <div id="receiptPreview" class="pos-receipt-preview"></div>
+    <div class="pos-modal-actions">
+      <button onclick="closeReceiptModal()" class="pos-btn-secondary">Tutup</button>
+      <button onclick="shareReceiptWA()" class="pos-btn-secondary">📱 WhatsApp</button>
+      <button onclick="printReceiptNow()" class="pos-btn-primary">🖨️ Cetak</button>
+    </div>
+  </div>
+</div>
+
+<div id="historyModal" class="pos-modal hidden">
+  <div class="pos-modal-content pos-modal-wide">
+    <h2>📜 Riwayat Transaksi</h2>
+    <div id="historyList" class="pos-history-list"></div>
+    <div class="pos-modal-actions">
+      <button onclick="closeHistory()" class="pos-btn-secondary">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div id="reportsModal" class="pos-modal hidden">
+  <div class="pos-modal-content pos-modal-wide">
+    <h2>📊 Laporan</h2>
+    <div class="pos-report-filter">
+      <button onclick="loadReport('today')" class="pos-pay-method active">Hari Ini</button>
+      <button onclick="loadReport('week')" class="pos-pay-method">7 Hari</button>
+      <button onclick="loadReport('month')" class="pos-pay-method">Bulan Ini</button>
+      <button onclick="loadReport('all')" class="pos-pay-method">Semua</button>
+    </div>
+    <div id="reportContent" class="pos-report-content"></div>
+    <div class="pos-modal-actions">
+      <button onclick="closeReports()" class="pos-btn-secondary">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsModal" class="pos-modal hidden">
+  <div class="pos-modal-content">
+    <h2>⚙️ Pengaturan Printer</h2>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Nama Kasir</label>
+      <input id="settingCashier" type="text" class="pos-form-input" placeholder="Nama kasir">
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Metode Cetak</label>
+      <select id="settingPrinterMode" class="pos-form-input">
+        <option value="browser">🖨️ Browser Print (Universal)</option>
+        <option value="bluetooth">📶 Bluetooth ESC/POS</option>
+      </select>
+      <p class="pos-hint">Browser print bekerja dengan semua printer. Bluetooth membutuhkan Chrome/Edge Android dengan printer ESC/POS.</p>
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-toggle-row">
+        <input type="checkbox" id="settingAutoPrint">
+        <span>Auto-print setelah transaksi</span>
+      </label>
+      <label class="pos-toggle-row">
+        <input type="checkbox" id="settingCashDrawer">
+        <span>Buka cash drawer otomatis (via printer)</span>
+      </label>
+      <label class="pos-toggle-row">
+        <input type="checkbox" id="settingAutoSync">
+        <span>Auto-sync saat online</span>
+      </label>
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Struk — Pesan Penutup</label>
+      <input id="settingFooterMsg" type="text" class="pos-form-input" placeholder="Terima kasih atas kunjungan Anda">
+    </div>
+    <div class="pos-form-group">
+      <button onclick="connectBluetooth()" class="pos-btn-secondary" style="width:100%">
+        📶 Hubungkan Printer Bluetooth
+      </button>
+      <p id="btStatus" class="pos-hint">Belum terhubung</p>
+    </div>
+    <div class="pos-modal-actions">
+      <button onclick="closeSettings()" class="pos-btn-secondary">Batal</button>
+      <button onclick="saveSettings()" class="pos-btn-primary">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="backupModal" class="pos-modal hidden">
+  <div class="pos-modal-content">
+    <h2>💾 Backup & Restore</h2>
+    <div class="pos-form-group">
+      <button onclick="exportBackup()" class="pos-btn-primary" style="width:100%">📥 Export Backup (JSON)</button>
+      <p class="pos-hint">Menyimpan semua produk, transaksi, dan pengaturan ke file .json</p>
+    </div>
+    <div class="pos-form-group">
+      <label class="pos-form-label">Import Backup</label>
+      <input type="file" id="backupFileInput" accept=".json" class="pos-form-input">
+      <button onclick="importBackup()" class="pos-btn-secondary" style="width:100%;margin-top:8px">📤 Import</button>
+    </div>
+    <div class="pos-modal-actions">
+      <button onclick="closeBackup()" class="pos-btn-secondary">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div id="posToast" class="pos-toast hidden"></div>
+<div id="posPrintArea"></div>
+
+<script src="pos-offline.js"></script>
+</body>
+</html>
