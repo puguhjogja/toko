@@ -4,8 +4,8 @@
 
 // ==== SUPABASE (wajib diisi) ====
 // Ambil dari Supabase Dashboard → Project Settings → API
-const SUPABASE_URL = 'https://xxxxxxxxxxxxx.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const SUPABASE_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_xOwP2R-5_4Ltb_3Uox-YOw_Kq7Al5WU';
 
 // ==== INFO TOKO (wajib diisi) ====
 const STORE = {
