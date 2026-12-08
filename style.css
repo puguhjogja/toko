@@ -134,22 +134,8 @@ html, body {
 .btn-success:hover:not(:disabled) { box-shadow: 0 10px 24px rgba(16,185,129,.4); }
 .btn-success:active:not(:disabled) { transform: scale(.98); } .btn-success:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ============ ADMIN TABS (FIXED) ============ */
-.admin-tab {
-  flex: 1 1 calc(33.333% - 6px);
-  min-width: 72px;
-  padding: 8px 4px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,.7);
-  background: rgba(255,255,255,.4);
-  color: #0369a1;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all .15s;
-  font-family: inherit;
-  white-space: nowrap;
-}
+/* ============ ADMIN TABS ============ */
+.admin-tab { flex: 1 1 calc(33.333% - 6px); min-width: 72px; padding: 8px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,.7); background: rgba(255,255,255,.4); color: #0369a1; font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; white-space: nowrap; }
 .admin-tab.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(37,99,235,.3); }
 
 /* ============ UPLOAD BOX ============ */
@@ -179,7 +165,7 @@ html, body {
 .share-icon { font-size: 20px; line-height: 1; } .share-label { font-size: 10px; }
 .share-url-box { background: rgba(224,242,254,.7); border: 1px solid rgba(186,230,253,.8); border-radius: 10px; padding: 10px 12px; font-size: 11px; color: #075985; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Courier New', monospace; }
 
-/* ============ MEMBER CARD ============ */
+/* ============ MEMBER ============ */
 .member-card { border-radius: 20px; padding: 16px; color: #fff; box-shadow: 0 12px 30px rgba(2,132,199,.3); font-family: 'Inter', sans-serif; margin-bottom: 12px; }
 .member-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .member-card-label { font-size: 9px; letter-spacing: 2px; opacity: .8; font-weight: 600; }
@@ -191,13 +177,11 @@ html, body {
 .member-card-small { font-size: 9px; opacity: .8; }
 .member-card-value { font-size: 14px; font-weight: 700; margin-top: 2px; }
 .member-card-footer { display: flex; justify-content: space-between; margin-top: 10px; font-size: 9px; opacity: .75; }
-
 .member-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .member-quick-btn { background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9); border-radius: 14px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; transition: all .15s; font-family: inherit; }
 .member-quick-btn:hover { background: rgba(255,255,255,.95); transform: translateY(-2px); }
 .member-quick-icon { font-size: 22px; }
 .member-quick-label { font-size: 10px; font-weight: 700; color: #0369a1; }
-
 .member-section { margin-top: 12px; }
 .member-section-title { font-size: 12px; font-weight: 700; color: #075985; margin-bottom: 6px; }
 .member-voucher { background: linear-gradient(135deg, rgba(255,237,213,.6), rgba(254,215,170,.4)); border: 1px dashed rgba(217,119,6,.5); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
@@ -209,12 +193,10 @@ html, body {
 .member-history-date { font-size: 9px; color: #0284c7; }
 .member-history-total { font-size: 12px; font-weight: 700; color: #075985; }
 .member-history-points { font-size: 9px; color: #059669; font-weight: 600; }
-
 .member-tier-badge { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0; }
 .tier-silver { background: linear-gradient(135deg,#94a3b8,#64748b); }
 .tier-gold { background: linear-gradient(135deg,#f59e0b,#d97706); }
 .tier-platinum { background: linear-gradient(135deg,#a855f7,#6366f1); }
-
 .stat-card { background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9); border-radius: 14px; padding: 12px; backdrop-filter: blur(10px); }
 .stat-label { font-size: 10px; color: #0284c7; font-weight: 600; }
 .stat-value { font-size: 16px; font-weight: 700; color: #075985; margin-top: 2px; }
@@ -223,6 +205,140 @@ html, body {
 
 .toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(0); z-index: 70; padding: 12px 20px; border-radius: 999px; background: rgba(255,255,255,.95); color: #075985; font-weight: 600; font-size: 13px; box-shadow: 0 8px 24px rgba(2,132,199,.2); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.9); transition: all .3s cubic-bezier(.22,1,.36,1); white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
 .toast.hide { transform: translateX(-50%) translateY(120%); opacity: 0; }
+
+/* =========================================================
+   MODERN SEARCH CLEAR BUTTON
+   ========================================================= */
+.btn-clear-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.9);
+  background: rgba(255,255,255,0.6);
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all .22s cubic-bezier(.22,1,.36,1);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.btn-clear-search::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(239,68,68,.1), rgba(244,63,94,.15));
+  opacity: 0;
+  transition: opacity .2s;
+  border-radius: inherit;
+}
+.btn-clear-search:hover {
+  color: #dc2626;
+  border-color: rgba(244,63,94,.4);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(244,63,94,.18);
+}
+.btn-clear-search:hover::before { opacity: 1; }
+.btn-clear-search:active { transform: translateY(0) scale(.96); }
+.btn-clear-search svg {
+  width: 14px;
+  height: 14px;
+  position: relative;
+  z-index: 1;
+  transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.btn-clear-search:hover svg { transform: rotate(90deg); }
+.btn-clear-search span { position: relative; z-index: 1; }
+.btn-clear-search.is-hidden {
+  opacity: 0;
+  width: 0;
+  padding: 0;
+  margin: 0;
+  border-width: 0;
+  pointer-events: none;
+}
+
+/* =========================================================
+   MODERN REFRESH BUTTON
+   ========================================================= */
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.9);
+  background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(224,242,254,.65));
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 8px rgba(2,132,199,.08), inset 0 1px 0 rgba(255,255,255,.9);
+  transition: all .22s cubic-bezier(.22,1,.36,1);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.btn-refresh::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(56,189,248,.25) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.btn-refresh:hover {
+  color: #075985;
+  border-color: rgba(56,189,248,.6);
+  background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(224,242,254,.9));
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(2,132,199,.18), inset 0 1px 0 rgba(255,255,255,1);
+}
+.btn-refresh:hover::after { opacity: 1; }
+.btn-refresh:active { transform: translateY(0) scale(.97); }
+.btn-refresh:disabled { opacity: .6; cursor: wait; }
+.btn-refresh-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  position: relative;
+  z-index: 1;
+}
+.btn-refresh-icon svg {
+  width: 100%;
+  height: 100%;
+  transition: transform .6s cubic-bezier(.34,1.56,.64,1);
+}
+.btn-refresh:hover .btn-refresh-icon svg { transform: rotate(180deg); }
+.btn-refresh.is-loading .btn-refresh-icon svg { animation: spinRefresh .8s linear infinite; }
+@keyframes spinRefresh { to { transform: rotate(360deg); } }
+.btn-refresh-text { position: relative; z-index: 1; }
+
+.search-input.search-focus-anim { animation: searchPulse .4s ease-out; }
+@keyframes searchPulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+@media (max-width: 380px) {
+  .btn-refresh-text { display: none; }
+  .btn-refresh { padding: 8px; border-radius: 10px; }
+  .btn-clear-search span { display: none; }
+  .btn-clear-search { padding: 6px; }
+}
 
 /* ============ THERMAL PRINT 58mm ============ */
 #printArea { display: none; }
