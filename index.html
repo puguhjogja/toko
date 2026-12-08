@@ -2,485 +2,405 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f766e">
-<title>TOKO KITA — Belanja mudah</title>
-<style>
-:root{--green:#0f766e;--dark:#123b38;--mint:#e8f7f3;--ink:#18312f;--muted:#71817e;--line:#e5eeeb;--bg:#f7faf9;--orange:#f59e0b}
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-.top{background:var(--dark);color:white;padding:10px 5%;font-size:12px;text-align:center}
-.header{background:#fff;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
-.nav{max-width:1200px;margin:auto;padding:15px 22px;display:flex;align-items:center;gap:14px}
-.logo{font-size:24px;font-weight:900;letter-spacing:-1px;color:var(--green);white-space:nowrap}
-.logo span{color:#f59e0b}
-.search{flex:1;position:relative}
-.search input{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 16px;background:#f8fbfa;outline:none}
-.search input:focus{border-color:var(--green);background:#fff}
-.navbtn{border:0;background:var(--mint);color:var(--green);padding:12px 15px;border-radius:12px;font-weight:700;white-space:nowrap}
-.cartbtn{background:var(--green);color:white}
-.hero{max-width:1200px;margin:22px auto 16px;padding:0 22px}
-.heroBox{background:linear-gradient(115deg,#0f766e,#155e55 65%,#e7a83c);border-radius:24px;padding:35px 38px;color:white;min-height:190px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
-.hero h1{font-size:clamp(28px,4vw,44px);margin:10px 0 8px;letter-spacing:-1.5px;line-height:1.1}
-.hero p{margin:0 0 18px;color:#e4f5ef}
-.pill{display:inline-block;background:#ffffff24;border:1px solid #ffffff45;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:600}
-.hero .art{font-size:90px;filter:drop-shadow(0 10px 12px #123b3844)}
-.wrap{max-width:1200px;margin:auto;padding:0 22px 50px}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:26px 0 14px}
-.sectionhead h2{font-size:21px;margin:0}
-.categories{display:flex;gap:9px;overflow:auto;padding:2px 0 10px}
-.cat{border:1px solid var(--line);background:white;padding:9px 15px;border-radius:30px;white-space:nowrap;color:#52635f;font-weight:600}
-.cat.active{background:var(--green);color:white;border-color:var(--green)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
-.card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:.2s;position:relative;display:flex;flex-direction:column}
-.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #123b3810}
-.card.highlight{outline:3px solid var(--orange);box-shadow:0 12px 32px #f59e0b33}
-.photo{height:185px;background:#edf4f1;display:grid;place-items:center;overflow:hidden;cursor:pointer}
-.photo img{width:100%;height:100%;object-fit:cover}
-.photo .placeholder{font-size:56px}
-.cardbody{padding:14px;display:flex;flex-direction:column;flex:1}
-.tag{font-size:11px;color:var(--green);background:var(--mint);padding:5px 8px;border-radius:20px;align-self:flex-start;font-weight:600}
-.name{font-weight:750;margin:10px 0 5px;line-height:1.35;cursor:pointer}
-.name:hover{color:var(--green)}
-.price{font-size:18px;color:var(--green);font-weight:850}
-.seller{font-size:12px;color:var(--muted);margin-top:5px;margin-bottom:12px}
-.actions{display:flex;gap:8px;margin-top:auto}
-.actions button{border:0;border-radius:10px;padding:10px;flex:1;font-weight:700}
-.add{background:var(--green);color:white}
-.share{background:#eff6f4;color:var(--green);max-width:44px}
-.empty{grid-column:1/-1;text-align:center;padding:45px;color:var(--muted);background:white;border-radius:18px;border:1px solid var(--line)}
-.footer{background:#103d38;color:#d7e9e4;padding:35px 22px;text-align:center}
-.footer strong{color:white}
-.modal{display:none;position:fixed;inset:0;background:#071e1ccc;z-index:20;align-items:center;justify-content:center;padding:16px}
-.modal.show{display:flex}
-.panel{background:white;border-radius:22px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:23px;box-shadow:0 25px 80px #0004}
-.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
-.panelhead h3{margin:0;font-size:21px}
-.x{border:0;background:#edf4f1;border-radius:50%;width:35px;height:35px;font-size:20px;line-height:1}
-.field{margin:12px 0}
-.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
-.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);padding:12px;border-radius:11px;outline-color:var(--green)}
-.primary{width:100%;border:0;background:var(--green);color:white;border-radius:12px;padding:13px;font-weight:800;margin-top:8px}
-.primary:disabled{opacity:.6;cursor:not-allowed}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
-.qty{display:flex;align-items:center;gap:6px}
-.qty button{border:0;border-radius:7px;padding:4px 10px;background:var(--mint);color:var(--green);font-weight:700}
-.muted{color:var(--muted);font-size:13px}
-.total{font-size:20px;font-weight:900;color:var(--green)}
-.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
-.detail-img{width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#edf4f1;margin-bottom:14px}
-.detail-desc{font-size:14px;line-height:1.6;color:#334845;white-space:pre-line;margin:12px 0}
-@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.photo{height:160px}}
-@media(max-width:620px){.nav{padding:12px 14px;gap:9px;flex-wrap:wrap}.logo{font-size:21px}.search{order:3;flex-basis:100%}.navbtn{padding:10px 11px;font-size:12px}.hero{padding:0 14px;margin-top:14px}.heroBox{padding:25px 22px;min-height:165px}.hero .art{font-size:60px}.wrap{padding:0 14px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo{height:135px}.cardbody{padding:10px}.name{font-size:13px}.price{font-size:16px}.actions button{font-size:12px;padding:9px 5px}.sectionhead h2{font-size:18px}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Belanja kelontong online — pesan via WhatsApp, diantar ke rumah.">
+<title>Toko Kelontong Berkah — Pesan via WhatsApp</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 </head>
 <body>
-<div class="top">✨ Selamat datang di TOKO KITA — belanja mudah, aman, dan dekat dengan Anda</div>
-<header class="header">
-  <nav class="nav">
-    <div class="logo">TOKO <span>KITA.</span></div>
-    <div class="search"><input id="search" placeholder="Cari produk yang kamu inginkan..." oninput="render()"></div>
-    <a class="navbtn" href="penjual.html" style="text-decoration:none">🔐 Login Penjual</a>
-    <button class="navbtn" onclick="openModal('sellerModal')">＋ Gabung Jadi Penjual</button>
-    <button class="navbtn cartbtn" onclick="openCart()">🛒 <span id="cartCount">0</span></button>
-  </nav>
+
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="header-wrap">
+  <div class="glass header-bar">
+    <div class="flex items-center gap-3">
+      <div class="logo-badge">🏪</div>
+      <div>
+        <h1 class="font-bold text-sky-900 leading-tight text-sm sm:text-base" id="storeName">Toko Kelontong Berkah</h1>
+        <p class="text-[11px] sm:text-xs text-sky-600 flex items-center gap-1">
+          <span class="dot-live"></span> Buka • Pesan via WhatsApp
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openSharePromo()" title="Bagikan Toko" class="icon-btn">📢</button>
+      <button onclick="openMember()" id="memberBtn" title="Login Member" class="icon-btn">👤</button>
+      <button onclick="openAdmin()" title="Panel Admin" class="icon-btn">⚙️</button>
+      <button onclick="openCart()" class="icon-btn relative">
+        🛒
+        <span id="cartCount" class="badge-count hidden">0</span>
+      </button>
+    </div>
+  </div>
 </header>
 
-<section class="hero">
-  <div class="heroBox">
-    <div>
-      <span class="pill">PASAR ONLINE PILIHAN KITA</span>
-      <h1>Temukan yang kamu<br>butuhkan di sini.</h1>
-      <p>Produk pilihan dari penjual terpercaya.</p>
-      <button class="navbtn" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">Jelajahi Produk ↓</button>
-    </div>
-    <div class="art">🛍️</div>
+<!-- ============ SEARCH + CATEGORIES ============ -->
+<div class="max-w-6xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
+  <div class="glass rounded-2xl p-2 flex items-center gap-2">
+    <span class="pl-2 text-sky-500">🔍</span>
+    <input id="search" type="text" placeholder="Cari produk di toko..." class="search-input" autocomplete="off">
+    <button onclick="clearSearch()" class="text-xs text-sky-600 px-3 py-1 rounded-lg hover:bg-white/50">Reset</button>
   </div>
-</section>
+  <div id="categories" class="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-1"></div>
+</div>
 
-<main class="wrap" id="catalog">
-  <div class="sectionhead">
-    <h2>✨ Katalog Produk</h2>
-    <span class="muted" id="productCount"></span>
+<!-- ============ PRODUCTS ============ -->
+<main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 pb-40">
+  <div class="flex items-center justify-between mb-3 px-1">
+    <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
+    <button onclick="loadProducts(true)" class="text-xs text-sky-600 hover:underline">↻ Refresh</button>
   </div>
-  <div class="categories" id="categories"></div>
-  <div class="grid" id="products">
-    <div class="empty">Memuat katalog produk...</div>
-  </div>
+  <div id="products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 </main>
 
-<footer class="footer">
-  <strong>TOKO KITA</strong>
-  <p>Belanja mudah, dukung usaha lokal.</p>
-  <small>© <span id="year"></span> TOKO KITA</small>
-</footer>
-
-<!-- Modal Pendaftaran Penjual -->
-<div class="modal" id="sellerModal" onclick="if(event.target===this)closeModal('sellerModal')">
-  <div class="panel">
-    <div class="panelhead">
-      <h3>🤝 Gabung Jadi Penjual</h3>
-      <button class="x" onclick="closeModal('sellerModal')">×</button>
-    </div>
-    <p class="muted">Buat akun penjual. Setelah disetujui admin dan masa aktif ditetapkan, Anda dapat login melalui halaman Penjual.</p>
-    <form id="sellerForm">
-      <div class="field"><label>Nama lengkap / toko *</label><input name="name" required></div>
-      <div class="field"><label>Nomor WhatsApp *</label><input name="phone" inputmode="tel" required placeholder="08xxxxxxxxxx"></div>
-      <div class="field"><label>Alamat / kota *</label><input name="address" required></div>
-      <div class="field"><label>Jenis produk *</label><input name="category" required></div>
-      <div class="field"><label>Password akun penjual (minimal 6 karakter) *</label><input name="password" type="password" minlength="6" required autocomplete="new-password"></div>
-      <div class="field"><label>Catatan (opsional)</label><textarea name="note" rows="2"></textarea></div>
-      <button class="primary" id="sellerSubmitBtn">Daftar sebagai Penjual</button>
-    </form>
-  </div>
-</div>
-
-<!-- Modal Keranjang Belanja -->
-<div class="modal" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')">
-  <div class="panel">
-    <div class="panelhead">
-      <h3>🛒 Keranjang Belanja</h3>
-      <button class="x" onclick="closeModal('cartModal')">×</button>
-    </div>
-    <div id="cartItems"></div>
-    <div class="row"><strong>Total</strong><span class="total" id="cartTotal">Rp0</span></div>
-    <h3 style="margin:20px 0 5px">Data Pemesan</h3>
-    <form id="checkoutForm">
-      <div class="field"><label>Nama pembeli *</label><input name="name" required></div>
-      <div class="field"><label>Nomor WhatsApp *</label><input name="phone" inputmode="tel" required placeholder="08xxxxxxxxxx"></div>
-      <div class="field"><label>Alamat pengiriman / catatan *</label><textarea name="address" rows="2" required></textarea></div>
-      <button class="primary" id="checkoutSubmitBtn">Buat Pesanan & Lanjut WhatsApp</button>
-    </form>
-    <p class="notice">Pesanan akan dicatat dan WhatsApp admin akan terbuka untuk mengirim detail pesanan. Pembayaran mengikuti konfirmasi admin.</p>
-  </div>
-</div>
-
-<!-- Modal Detail Produk -->
-<div class="modal" id="detailModal" onclick="if(event.target===this)closeModal('detailModal')">
-  <div class="panel">
-    <div class="panelhead">
-      <h3 id="detailTitle">Detail Produk</h3>
-      <button class="x" onclick="closeModal('detailModal')">×</button>
-    </div>
-    <div id="detailBody"></div>
-  </div>
-</div>
-
-<script>
-const API = 'https://script.google.com/macros/s/AKfycbyo2vcEH0elf9zx1HxS4jKC5XZHkP1dj9_dkNvbai54pX5EDfUx11YK_Bmx3ITQccha/exec';
-let products = [];
-let cart = [];
-try {
-  cart = JSON.parse(localStorage.getItem('tk_cart') || '[]');
-  if (!Array.isArray(cart)) cart = [];
-} catch (e) {
-  cart = [];
-}
-let category = 'Semua';
-let settings = {
-  adminPhone: '6289653135369',
-  bankName: 'Bank Central Asia',
-  bankAccount: '0374573507',
-  bankHolder: 'Tri Puguh Santoso'
-};
-
-const rupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
-}
-
-function api(action, data = {}) {
-  return new Promise((resolve, reject) => {
-    if (!API.startsWith('https://script.google.com')) {
-      return reject(Error('URL Apps Script belum diatur.'));
-    }
-    const cb = 'tkcb' + Date.now() + Math.floor(Math.random() * 1000);
-    const s = document.createElement('script');
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(Error('Server tidak merespons.'));
-    }, 18000);
-
-    function cleanup() {
-      delete window[cb];
-      s.remove();
-      clearTimeout(timer);
-    }
-
-    window[cb] = r => {
-      cleanup();
-      r && r.ok ? resolve(r.data) : reject(Error((r && r.error) || 'Terjadi kesalahan'));
-    };
-    s.onerror = () => {
-      cleanup();
-      reject(Error('Gagal menghubungi server'));
-    };
-    s.src = API + '?action=' + encodeURIComponent(action) +
-      '&data=' + encodeURIComponent(JSON.stringify(data)) +
-      '&callback=' + cb;
-    document.body.appendChild(s);
-  });
-}
-
-function cleanPhone(phone) {
-  let n = String(phone || '').replace(/\D/g, '');
-  if (n.startsWith('0062')) n = n.slice(2);
-  if (n.startsWith('0')) n = '62' + n.slice(1);
-  else if (n.startsWith('8')) n = '62' + n;
-  return n;
-}
-
-function wa(phone, msg) {
-  const n = cleanPhone(phone);
-  if (!n || n.length < 10) {
-    alert('Nomor WhatsApp tidak valid. Gunakan format 628xxxxxxxxxx.');
-    return;
-  }
-  window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(msg), '_blank');
-}
-
-function load() {
-  document.getElementById('year').textContent = new Date().getFullYear();
-  api('catalog').then(d => {
-    products = d.products || [];
-    settings = d.settings || settings;
-    render();
-    handleHashProduct();
-  }).catch(e => {
-    document.getElementById('products').innerHTML =
-      '<div class="empty">Katalog belum dapat dimuat. Pastikan URL Apps Script sudah dipasang dan deployment dapat diakses.</div>';
-    console.error(e);
-  });
-}
-
-function setCategory(cat) {
-  category = cat;
-  render();
-}
-
-function render() {
-  const q = (document.getElementById('search').value || '').toLowerCase();
-  const cats = ['Semua', ...new Set(products.map(p => p.category).filter(Boolean))];
-  if (!cats.includes(category)) category = 'Semua';
-
-  document.getElementById('categories').innerHTML = cats.map(c =>
-    `<button class="cat ${category === c ? 'active' : ''}" data-cat="${esc(c)}" onclick="setCategory(this.dataset.cat)">${esc(c)}</button>`
-  ).join('');
-
-  const list = products.filter(p =>
-    (category === 'Semua' || p.category === category) &&
-    (`${p.name} ${p.category} ${p.description || ''} ${p.sellerName || ''}`).toLowerCase().includes(q)
-  );
-
-  document.getElementById('productCount').textContent = list.length + ' produk';
-  document.getElementById('products').innerHTML = list.length ? list.map(p => `
-    <article class="card" id="prod-${esc(p.id)}">
-      <div class="photo" onclick="openDetail('${esc(p.id)}')">
-        ${p.image
-          ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.parentNode.innerHTML='<div class=placeholder>📦</div>'">`
-          : '<div class="placeholder">📦</div>'}
+<!-- ============ FLOAT CART ============ -->
+<div id="floatCart" class="float-cart hidden">
+  <button onclick="openCart()" class="glass-strong w-full rounded-2xl p-3 flex items-center justify-between hover:scale-[1.02] active:scale-[0.99] transition shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="logo-badge" style="width:40px;height:40px;font-size:18px">🛒</div>
+      <div class="text-left">
+        <p id="floatCount" class="text-xs text-sky-600">0 item</p>
+        <p id="floatTotal" class="font-bold text-sky-900">Rp 0</p>
       </div>
-      <div class="cardbody">
-        <span class="tag">${esc(p.category || 'Produk')}</span>
-        <div class="name" onclick="openDetail('${esc(p.id)}')">${esc(p.name)}</div>
-        <div class="price">${rupiah(p.price)}</div>
-        <div class="seller">oleh ${esc(p.sellerName || 'TOKO KITA')}</div>
-        <div class="actions">
-          <button class="add" onclick="addCart('${esc(p.id)}')">＋ Keranjang</button>
-          <button class="share" title="Bagikan" onclick="shareProduct('${esc(p.id)}')">↗</button>
+    </div>
+    <span class="btn-primary-sm">Lihat →</span>
+  </button>
+</div>
+
+<!-- ============ CART DRAWER ============ -->
+<div id="cartOverlay" class="overlay-backdrop hidden" onclick="closeCart()"></div>
+<aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
+  <div class="glass-strong rounded-3xl h-full flex flex-col overflow-hidden">
+    <div class="p-5 border-b border-white/60 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Keranjang Belanja</h2>
+        <p id="cartItemCount" class="text-xs text-sky-600">0 produk</p>
+      </div>
+      <button onclick="closeCart()" class="close-btn">✕</button>
+    </div>
+    <div id="cartItems" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    <div class="p-4 border-t border-white/60 bg-white/30">
+      <div class="flex justify-between items-center mb-1 text-sm text-sky-700">
+        <span>Subtotal</span><span id="cartSubtotal" class="font-semibold text-sky-900">Rp 0</span>
+      </div>
+      <div class="flex justify-between items-center mb-3 text-xs text-sky-600">
+        <span>Ongkir (diantar)</span><span id="cartShipping">Rp 0</span>
+      </div>
+      <button onclick="openCheckout()" id="btnCheckout" class="btn-primary-full" disabled>Lanjut Checkout →</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ============ CHECKOUT MODAL ============ -->
+<div id="checkoutOverlay" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:500px">
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Detail Pesanan</h2>
+        <p class="text-xs text-sky-600">Lengkapi data untuk checkout</p>
+      </div>
+      <button onclick="closeCheckout()" class="close-btn">✕</button>
+    </div>
+    <form id="checkoutForm" onsubmit="submitOrder(event)" class="modal-body">
+      <div id="orderSummary" class="summary-box"></div>
+      <div>
+        <label class="form-label">Nama Lengkap *</label>
+        <input name="nama" required type="text" placeholder="Contoh: Budi Santoso" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="name">
+      </div>
+      <div>
+        <label class="form-label">No. WhatsApp *</label>
+        <input name="hp" required type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="tel">
+      </div>
+      <div>
+        <label class="form-label">Alamat Pengantaran *</label>
+        <textarea name="alamat" required rows="2" placeholder="Jalan, RT/RW, No. rumah, patokan..." class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none" autocomplete="street-address"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="form-label">Metode</label>
+          <select name="metode" class="glass-input w-full rounded-xl px-3 py-3 text-sm">
+            <option value="Diantar">🛵 Diantar</option>
+            <option value="Ambil Sendiri">🏪 Ambil Sendiri</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Pembayaran</label>
+          <select name="bayar" class="glass-input w-full rounded-xl px-3 py-3 text-sm">
+            <option value="COD / Tunai">💵 COD / Tunai</option>
+            <option value="Transfer">🏦 Transfer Bank</option>
+            <option value="QRIS">📱 QRIS</option>
+          </select>
         </div>
       </div>
-    </article>
-  `).join('') : '<div class="empty">Produk tidak ditemukan. Coba kata kunci lain.</div>';
-}
-
-function openDetail(id) {
-  const p = products.find(x => String(x.id) === String(id));
-  if (!p) return;
-  document.getElementById('detailTitle').textContent = p.name;
-  document.getElementById('detailBody').innerHTML = `
-    ${p.image ? `<img class="detail-img" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.style.display='none'">` : ''}
-    <span class="tag">${esc(p.category || 'Produk')}</span>
-    <div class="price" style="font-size:22px;margin-top:10px">${rupiah(p.price)}</div>
-    <div class="seller">Penjual: <b>${esc(p.sellerName || 'TOKO KITA')}</b></div>
-    <div class="detail-desc">${esc(p.description || 'Tidak ada deskripsi tambahan.')}</div>
-    <div class="actions">
-      <button class="add" onclick="addCart('${esc(p.id)}');closeModal('detailModal')">＋ Tambah ke Keranjang</button>
-      <button class="share" title="Bagikan" onclick="shareProduct('${esc(p.id)}')">↗</button>
-    </div>
-  `;
-  openModal('detailModal');
-}
-
-function handleHashProduct() {
-  const hash = location.hash || '';
-  if (hash.startsWith('#produk-')) {
-    const id = decodeURIComponent(hash.slice('#produk-'.length));
-    const el = document.getElementById('prod-' + id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('highlight');
-      setTimeout(() => el.classList.remove('highlight'), 3500);
-    }
-  }
-}
-
-function addCart(id) {
-  const p = products.find(x => String(x.id) === String(id));
-  if (!p) return;
-  const i = cart.find(x => String(x.id) === String(id));
-  if (i) {
-    i.qty++;
-  } else {
-    cart.push({ ...p, qty: 1 });
-  }
-  saveCart();
-  toast('Produk ditambahkan ke keranjang');
-}
-
-function saveCart() {
-  localStorage.setItem('tk_cart', JSON.stringify(cart));
-  document.getElementById('cartCount').textContent = cart.reduce((a, b) => a + b.qty, 0);
-}
-
-function shareProduct(id) {
-  const p = products.find(x => String(x.id) === String(id));
-  if (!p) return;
-  const url = location.href.split('#')[0] + '#produk-' + encodeURIComponent(id);
-  const data = {
-    title: p.name,
-    text: p.name + ' — ' + rupiah(p.price) + ' | TOKO KITA',
-    url: url
-  };
-  if (navigator.share) {
-    navigator.share(data).catch(() => {});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(data.text + ' ' + url).then(() => toast('Link produk disalin'));
-  }
-}
-
-function openModal(id) {
-  document.getElementById(id).classList.add('show');
-}
-
-function closeModal(id) {
-  document.getElementById(id).classList.remove('show');
-}
-
-function openCart() {
-  drawCart();
-  openModal('cartModal');
-}
-
-function drawCart() {
-  const el = document.getElementById('cartItems');
-  el.innerHTML = cart.length ? cart.map(p => `
-    <div class="row">
-      <div style="flex:1">
-        <b>${esc(p.name)}</b>
-        <div class="muted">${rupiah(p.price)} × ${p.qty}</div>
+      <div id="memberVoucherSection" class="hidden">
+        <label class="form-label">Kode Voucher Member (opsional)</label>
+        <input id="voucherCode" type="text" placeholder="VC... / BDAY... / PT..." class="glass-input w-full rounded-xl px-4 py-3 text-sm uppercase" autocomplete="off">
+        <p class="text-[11px] text-sky-500 mt-1">Kosongkan jika tidak pakai voucher</p>
       </div>
-      <div class="qty">
-        <button onclick="changeQty('${esc(p.id)}',-1)">−</button>
-        <span>${p.qty}</span>
-        <button onclick="changeQty('${esc(p.id)}',1)">+</button>
+      <div>
+        <label class="form-label">Catatan (opsional)</label>
+        <textarea name="catatan" rows="2" placeholder="Contoh: tolong dibungkus rapi" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+      </div>
+      <div class="summary-box">
+        <div class="flex justify-between text-sky-700"><span>Subtotal</span><span id="sumSubtotal" class="font-semibold text-sky-900">Rp 0</span></div>
+        <div class="flex justify-between text-sky-700"><span>Ongkir</span><span id="sumShipping" class="font-semibold text-sky-900">Rp 0</span></div>
+        <div class="flex justify-between pt-1 border-t border-sky-200/60 mt-1">
+          <span class="font-bold text-sky-900">Total</span>
+          <span id="sumTotal" class="font-bold text-sky-900 text-base">Rp 0</span>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button type="button" onclick="printOnly()" class="btn-secondary">🖨️ Cetak Nota</button>
+        <button type="submit" id="btnSubmitOrder" class="btn-success">📱 Kirim WhatsApp</button>
+      </div>
+      <p class="text-[11px] text-center text-sky-500 pb-2">Pesanan akan dikirim ke WhatsApp toko untuk dikonfirmasi.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ============ SHARE MODAL ============ -->
+<div id="shareOverlay" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:420px">
+    <div class="modal-header">
+      <div>
+        <h2 id="shareTitle" class="font-bold text-lg text-sky-900">Bagikan</h2>
+        <p id="shareSubtitle" class="text-xs text-sky-600">Pilih platform</p>
+      </div>
+      <button onclick="closeShare()" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="sharePreview" class="share-preview"></div>
+      <div class="share-grid">
+        <button onclick="shareWhatsApp()" class="share-btn wa"><span class="share-icon">💬</span><span class="share-label">WhatsApp</span></button>
+        <button onclick="shareFacebook()" class="share-btn fb"><span class="share-icon">📘</span><span class="share-label">Facebook</span></button>
+        <button onclick="shareTwitter()" class="share-btn tw"><span class="share-icon">𝕏</span><span class="share-label">Twitter</span></button>
+        <button onclick="shareTelegram()" class="share-btn tg"><span class="share-icon">✈️</span><span class="share-label">Telegram</span></button>
+        <button onclick="nativeShare()" class="share-btn more"><span class="share-icon">📱</span><span class="share-label">Lainnya</span></button>
+        <button onclick="copyShareLink()" class="share-btn copy"><span class="share-icon">📋</span><span class="share-label">Salin Link</span></button>
+      </div>
+      <div id="shareUrlBox" class="share-url-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MEMBER MODAL ============ -->
+<div id="memberOverlay" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:460px">
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Member Toko</h2>
+        <p class="text-xs text-sky-600">Poin, voucher, dan keuntungan eksklusif</p>
+      </div>
+      <button onclick="closeMember()" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="memberLogin" class="space-y-3">
+        <div>
+          <label class="form-label">No. WhatsApp</label>
+          <input id="loginPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="form-label">PIN</label>
+          <input id="loginPin" type="password" inputmode="numeric" placeholder="4-6 digit" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <button onclick="memberLogin()" id="btnLogin" class="btn-primary-full">Masuk</button>
+        <p class="text-center text-xs text-sky-600">
+          Belum member? <a href="#" onclick="event.preventDefault();showMemberRegister()" class="font-bold text-sky-700 underline">Daftar Gratis</a>
+        </p>
+      </div>
+
+      <div id="memberRegister" class="hidden space-y-3">
+        <div>
+          <label class="form-label">Nama Lengkap *</label>
+          <input id="regName" type="text" placeholder="Nama Anda" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="form-label">No. WhatsApp *</label>
+          <input id="regPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="form-label">PIN (4-6 digit) *</label>
+            <input id="regPin" type="password" inputmode="numeric" placeholder="1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Tgl Lahir</label>
+            <input id="regBirth" type="date" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Kode Referral (opsional)</label>
+          <input id="regReferral" type="text" placeholder="MBR00001" class="glass-input w-full rounded-xl px-4 py-3 text-sm uppercase">
+        </div>
+        <label class="flex items-start gap-2 text-[11px] text-sky-700">
+          <input id="regConsentPrivacy" type="checkbox" class="mt-0.5">
+          <span>Saya setuju data pribadi saya digunakan untuk keperluan program loyalitas sesuai kebijakan privasi.</span>
+        </label>
+        <label class="flex items-start gap-2 text-[11px] text-sky-700">
+          <input id="regConsentMarketing" type="checkbox" class="mt-0.5">
+          <span>Saya bersedia menerima info promo via WhatsApp (opsional).</span>
+        </label>
+        <button onclick="memberRegister()" id="btnRegister" class="btn-primary-full">Daftar Member</button>
+        <p class="text-center text-xs text-sky-600">
+          Sudah punya akun? <a href="#" onclick="event.preventDefault();showMemberLogin()" class="font-bold text-sky-700 underline">Masuk</a>
+        </p>
+      </div>
+
+      <div id="memberDashboard" class="hidden">
+        <div id="memberDashBody"></div>
       </div>
     </div>
-  `).join('') : '<p class="muted">Keranjang masih kosong.</p>';
+  </div>
+</div>
 
-  document.getElementById('cartTotal').textContent = rupiah(
-    cart.reduce((a, p) => a + Number(p.price) * p.qty, 0)
-  );
-}
+<!-- ============ ADMIN MODAL ============ -->
+<div id="adminOverlay" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:560px">
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Panel Admin</h2>
+        <p class="text-xs text-sky-600">Kelola produk, member, POS & laporan</p>
+      </div>
+      <button onclick="closeAdmin()" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="adminLogin">
+        <label class="form-label">Password Admin</label>
+        <input id="adminPw" type="password" placeholder="Masukkan password admin" class="glass-input w-full rounded-xl px-4 py-3 text-sm mb-3" onkeydown="if(event.key==='Enter')loginAdmin()">
+        <button onclick="loginAdmin()" class="btn-primary-full">Masuk</button>
+        <p class="text-[11px] text-center text-sky-500 mt-2">Password disimpan sebagai secret di Supabase.</p>
+      </div>
 
-function changeQty(id, n) {
-  const p = cart.find(x => String(x.id) === String(id));
-  if (p) {
-    p.qty += n;
-    if (p.qty <= 0) cart = cart.filter(x => x !== p);
-  }
-  saveCart();
-  drawCart();
-}
+      <div id="adminForm" class="hidden">
+        <div class="flex gap-1 mb-3 flex-wrap">
+          <button onclick="adminTab('add')" id="tab-add" class="admin-tab active">➕ Tambah</button>
+          <button onclick="adminTab('list')" id="tab-list" class="admin-tab">📦 Produk</button>
+          <button onclick="adminTab('orders')" id="tab-orders" class="admin-tab">🧾 Pesanan</button>
+          <button onclick="adminTab('members')" id="tab-members" class="admin-tab">👥 Member</button>
+          <button onclick="adminTab('pos')" id="tab-pos" class="admin-tab">💰 POS</button>
+          <button onclick="adminTab('analytics')" id="tab-analytics" class="admin-tab">📊 Laporan</button>
+        </div>
 
-document.getElementById('sellerForm').onsubmit = async e => {
-  e.preventDefault();
-  const btn = document.getElementById('sellerSubmitBtn');
-  const d = Object.fromEntries(new FormData(e.target));
-  d.phone = cleanPhone(d.phone);
-  btn.disabled = true;
-  try {
-    const reg = await api('registerSeller', d);
-    wa(
-      settings.adminPhone,
-      `PENDAFTARAN PENJUAL TOKO KITA\nKode toko: ${reg.storeCode || '-'}\nNama: ${d.name}\nWhatsApp: ${d.phone}\nAlamat: ${d.address}\nJenis produk: ${d.category}\nCatatan: ${d.note || '-'}\n\nMohon konfirmasi pendaftaran saya.`
-    );
-    closeModal('sellerModal');
-    e.target.reset();
-    toast('Pendaftaran terkirim. Lanjutkan konfirmasi di WhatsApp.');
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    btn.disabled = false;
-  }
-};
+        <div id="pane-add" class="space-y-3">
+          <div>
+            <label class="form-label">Nama Produk *</label>
+            <input id="newName" type="text" placeholder="Contoh: Indomie Goreng" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="form-label">Harga (Rp) *</label>
+              <input id="newPrice" type="number" placeholder="3500" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+            <div>
+              <label class="form-label">Kategori</label>
+              <input id="newCategory" type="text" placeholder="Sembako" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Foto Produk *</label>
+            <label for="newImage" class="upload-box">
+              <input id="newImage" type="file" accept="image/*" class="hidden" onchange="previewImage(event)">
+              <div id="uploadPlaceholder" class="upload-placeholder">
+                <div style="font-size:32px;margin-bottom:4px">📷</div>
+                <p style="font-weight:600;font-size:13px;color:#075985">Klik untuk pilih foto</p>
+                <p style="font-size:11px;color:#0ea5e9;margin-top:2px">JPG / PNG / WEBP • maks 5MB</p>
+              </div>
+              <div id="imagePreview" class="hidden">
+                <img id="imagePreviewImg" src="" alt="Preview">
+                <button type="button" onclick="clearImage(event)" class="remove-image-btn" title="Hapus foto">✕</button>
+              </div>
+            </label>
+          </div>
+          <button onclick="addProduct()" id="btnAddProduct" class="btn-primary-full">💾 Simpan Produk</button>
+          <p id="adminStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
+        </div>
 
-document.getElementById('checkoutForm').onsubmit = async e => {
-  e.preventDefault();
-  if (!cart.length) return alert('Keranjang masih kosong.');
-  const btn = document.getElementById('checkoutSubmitBtn');
-  const buyer = Object.fromEntries(new FormData(e.target));
-  buyer.phone = cleanPhone(buyer.phone);
-  if (!buyer.phone || buyer.phone.length < 10) {
-    return alert('Masukkan nomor WhatsApp pembeli yang valid.');
-  }
+        <div id="pane-list" class="hidden">
+          <div id="adminProducts" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
 
-  const items = cart.map(p => ({
-    productId: p.id,
-    name: p.name,
-    price: Number(p.price),
-    qty: p.qty,
-    subtotal: Number(p.price) * p.qty,
-    sellerName: p.sellerName || ''
-  }));
-  const total = items.reduce((a, p) => a + p.subtotal, 0);
+        <div id="pane-orders" class="hidden">
+          <button onclick="loadOrders()" class="btn-secondary w-full mb-2">↻ Muat Pesanan</button>
+          <div id="adminOrders" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
 
-  btn.disabled = true;
-  try {
-    const r = await api('createOrder', { buyer, items, total });
-    const msg = `PESANAN TOKO KITA #${r.orderId}\nNama: ${buyer.name}\nWhatsApp: ${buyer.phone}\nAlamat: ${buyer.address}\n\n${items.map(x => `${x.name} x${x.qty} = ${rupiah(x.subtotal)}`).join('\n')}\n\nTOTAL: ${rupiah(total)}\nMohon konfirmasi pesanan dan cara pembayaran.`;
-    cart = [];
-    saveCart();
-    e.target.reset();
-    closeModal('cartModal');
-    wa(settings.adminPhone, msg);
-    toast('Pesanan tersimpan. Lanjutkan di WhatsApp.');
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    btn.disabled = false;
-  }
-};
+        <div id="pane-members" class="hidden">
+          <div class="flex gap-1 mb-2">
+            <input id="memberSearch" placeholder="Cari nama/HP..." class="glass-input rounded-lg px-3 py-2 text-xs flex-1">
+            <select id="memberTierFilter" class="glass-input rounded-lg px-2 py-2 text-xs">
+              <option>Semua</option><option>Silver</option><option>Gold</option><option>Platinum</option>
+            </select>
+            <select id="memberStatusFilter" class="glass-input rounded-lg px-2 py-2 text-xs">
+              <option>Semua</option><option value="active">Aktif</option><option value="blocked">Diblokir</option>
+            </select>
+            <button onclick="loadAdminMembers()" class="btn-secondary" style="flex:none;padding:8px">🔍</button>
+          </div>
+          <div id="adminMembers" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
 
-function toast(t) {
-  const n = document.createElement('div');
-  n.textContent = t;
-  n.style = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#123b38;color:white;padding:12px 18px;border-radius:12px;z-index:50;box-shadow:0 8px 30px #0003;font-size:14px';
-  document.body.appendChild(n);
-  setTimeout(() => n.remove(), 2500);
-}
+        <div id="pane-pos" class="hidden space-y-2">
+          <div>
+            <label class="form-label">No. HP Member *</label>
+            <input id="posPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-2 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Total Belanja (Rp) *</label>
+            <input id="posTotal" type="number" placeholder="50000" class="glass-input w-full rounded-xl px-4 py-2 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Kode Voucher (opsional)</label>
+            <input id="posVoucher" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-4 py-2 text-sm uppercase">
+          </div>
+          <button onclick="adminPosSubmit()" class="btn-primary-full">💰 Catat Transaksi</button>
+          <p id="posStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
+        </div>
 
-saveCart();
-load();
-</script>
+        <div id="pane-analytics" class="hidden">
+          <button onclick="loadAdminAnalytics()" class="btn-secondary w-full mb-2">↻ Muat Laporan</button>
+          <div id="adminAnalytics"></div>
+        </div>
+
+        <button onclick="logoutAdmin()" class="w-full py-2 text-xs text-rose-500 hover:underline mt-3">Keluar dari admin</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SUCCESS MODAL ============ -->
+<div id="successOverlay" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:380px">
+    <div class="modal-body text-center">
+      <div class="success-icon">✓</div>
+      <h3 class="font-bold text-lg text-sky-900">Pesanan Terkirim!</h3>
+      <p class="text-sm text-sky-600 mt-1">Pesanan Anda sudah dikirim ke WhatsApp toko.</p>
+      <div class="summary-box mt-4 text-left text-xs">
+        <div class="flex justify-between"><span class="text-sky-600">No. Pesanan</span><span id="successId" class="font-bold text-sky-900">-</span></div>
+        <div class="flex justify-between"><span class="text-sky-600">Total</span><span id="successTotal" class="font-bold text-sky-900">-</span></div>
+      </div>
+      <div class="mt-4 space-y-2">
+        <button onclick="printReceipt()" class="btn-primary-full">🖨️ Cetak Nota Thermal</button>
+        <button onclick="finishOrder()" class="btn-secondary w-full">Selesai</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hide"></div>
+<div id="printArea"></div>
+
+<script src="app.js"></script>
+<script src="member.js"></script>
+<script src="admin-member.js"></script>
 </body>
 </html>
