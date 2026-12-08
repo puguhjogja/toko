@@ -1,20 +1,32 @@
 /* =========================================================
-   POS OFFLINE — Standalone cashier page
+   POS OFFLINE — standalone cashier page
    ========================================================= */
 
+/* ============ SUPABASE CLIENT GUARD ============ */
+let _posClient = null;
+function getPOSClient() {
+  if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
+    throw new Error('Supabase CDN tidak ter-load. Cek koneksi.');
+  }
+  if (!window.SUPABASE_URL || window.SUPABASE_URL.includes('xxxxx')) {
+    throw new Error('config.js belum diisi.');
+  }
+  if (_posClient) return _posClient;
+  try {
+    _posClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    return _posClient;
+  } catch (e) {
+    throw new Error('Gagal buat client: ' + e.message);
+  }
+}
+
 const POS = {
-  products: [],
-  cart: {},
+  products: [], cart: {},
   discount: { type: 'percent', value: 0 },
   payment: { method: 'Tunai', amount: 0 },
-  settings: {},
-  session: null,
-  deviceId: null,
-  btDevice: null,
-  btCharacteristic: null,
-  currentTxn: null,
-  activeCategory: 'Semua',
-  query: ''
+  settings: {}, session: null,
+  deviceId: null, btDevice: null, btCharacteristic: null,
+  currentTxn: null, activeCategory: 'Semua', query: ''
 };
 
 const POS_KEYS = {
@@ -31,23 +43,20 @@ const nowP = () => new Date().toISOString();
 const uid = () => 'POS' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
 
 function escP(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-
 function posToast(msg, ms = 2000) {
   const t = $p('posToast');
+  if (!t) return;
   t.textContent = msg;
   t.classList.remove('hidden');
   clearTimeout(t._tm);
   t._tm = setTimeout(() => t.classList.add('hidden'), ms);
 }
-
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text + ':pos-salt'));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
-
 function storageGet(key, def = null) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
   catch { return def; }
@@ -59,11 +68,8 @@ function storageSet(key, val) {
 
 function loadSettings() {
   POS.settings = storageGet(POS_KEYS.settings, {
-    cashierName: 'Kasir',
-    printerMode: 'browser',
-    autoPrint: false,
-    cashDrawer: false,
-    autoSync: true,
+    cashierName: 'Kasir', printerMode: 'browser',
+    autoPrint: false, cashDrawer: false, autoSync: true,
     footerMsg: 'Terima kasih atas kunjungan Anda 🙏',
     storeName: (typeof STORE !== 'undefined' && STORE.name) || 'TOKO KELONTONG',
     storeAddress: (typeof STORE !== 'undefined' && STORE.address) || '',
@@ -81,7 +87,6 @@ function saveSettingsBulk(s) {
   POS.settings = { ...POS.settings, ...s };
   storageSet(POS_KEYS.settings, POS.settings);
 }
-
 function loadTransactions() { return storageGet(POS_KEYS.transactions, []); }
 function saveTransactions(txns) { return storageSet(POS_KEYS.transactions, txns); }
 function addTransaction(txn) {
@@ -93,7 +98,6 @@ function addTransaction(txn) {
 function loadProductsCache() { return storageGet(POS_KEYS.products, []); }
 function saveProductsCache(prods) { return storageSet(POS_KEYS.products, prods); }
 
-/* NETWORK STATUS */
 let isOnline = navigator.onLine;
 function updateNetworkStatus() {
   isOnline = navigator.onLine;
@@ -108,44 +112,44 @@ function updateNetworkStatus() {
     syncEl.className = 'pos-sync-badge ' + (isOnline ? 'online' : 'offline');
   }
   updatePendingBadge();
-  if (isOnline && POS.settings.autoSync && POS.session) {
-    setTimeout(() => syncNow(false), 1500);
-  }
+  if (isOnline && POS.settings.autoSync && POS.session) setTimeout(() => syncNow(false), 1500);
 }
-window.addEventListener('online', () => { updateNetworkStatus(); posToast('🌐 Kembali online — sinkronisasi...'); });
-window.addEventListener('offline', () => { updateNetworkStatus(); posToast('📴 Mode offline aktif'); });
+window.addEventListener('online', () => { updateNetworkStatus(); posToast('🌐 Online — sinkronisasi...'); });
+window.addEventListener('offline', () => { updateNetworkStatus(); posToast('📴 Offline mode'); });
 
-/* UNLOCK / LOCK */
 async function unlockPOS() {
   const pin = ($p('pinInput').value || '').trim();
-  const errEl = $p('lockError');
   const btn = $p('btnUnlock');
   if (!pin) return showLockError('PIN wajib diisi');
-  btn.disabled = true; btn.textContent = '⏳ Memeriksa...';
+  btn.disabled = true; btn.textContent = '⏳...';
   try {
     if (isOnline) {
-      const { data } = await supabase.functions.invoke('pos-offline', {
-        body: { action: 'verify-pin', pin }
-      }).catch(() => ({ data: null }));
-      if (data?.error && !data?.ok) throw new Error(data.error);
-      if (data?.ok) {
-        localStorage.setItem(POS_KEYS.pinHash, data.pin_hash);
-        openPOSApp(); return;
-      }
+      try {
+        const client = getPOSClient();
+        const { data } = await client.functions.invoke('pos-offline', { body: { action: 'verify-pin', pin } }).catch(() => ({ data: null }));
+        if (data?.error && !data?.ok) throw new Error(data.error);
+        if (data?.ok) {
+          localStorage.setItem(POS_KEYS.pinHash, data.pin_hash);
+          openPOSApp(); return;
+        }
+      } catch (e) { console.warn('Online verify failed, trying offline:', e.message); }
     }
     const cached = localStorage.getItem(POS_KEYS.pinHash);
-    if (!cached) throw new Error(isOnline ? 'PIN belum diset admin' : 'Tidak dapat verifikasi PIN offline. Sambungkan internet sekali.');
+    if (!cached) throw new Error(isOnline ? 'PIN belum diset admin' : 'Sambungkan internet sekali untuk verifikasi');
     const hash = await sha256(pin);
     if (hash !== cached) throw new Error('PIN salah');
     openPOSApp();
   } catch (err) { showLockError(err.message); }
   finally { btn.disabled = false; btn.textContent = 'Buka POS'; }
 }
+
 function showLockError(msg) {
   const el = $p('lockError');
+  if (!el) return;
   el.textContent = msg; el.classList.remove('hidden');
   $p('pinInput').value = ''; $p('pinInput').focus();
 }
+
 function openPOSApp() {
   $p('lockScreen').classList.add('hidden');
   $p('posApp').classList.remove('hidden');
@@ -155,15 +159,15 @@ function openPOSApp() {
   initClock(); renderPOSApp();
   if (isOnline && POS.settings.autoSync) setTimeout(() => syncNow(false), 1000);
 }
+
 function lockPOS() {
-  if (Object.keys(POS.cart).length > 0 && !confirm('Ada item di keranjang. Tetap kunci POS?')) return;
+  if (Object.keys(POS.cart).length > 0 && !confirm('Ada item. Tetap kunci?')) return;
   $p('posApp').classList.add('hidden');
   $p('lockScreen').classList.remove('hidden');
   $p('pinInput').value = ''; $p('pinInput').focus();
   POS.session = null; POS.cart = {}; POS.discount = { type: 'percent', value: 0 };
 }
 
-/* CLOCK */
 let clockInterval = null;
 function initClock() {
   if (clockInterval) clearInterval(clockInterval);
@@ -174,15 +178,13 @@ function initClock() {
   tick(); clockInterval = setInterval(tick, 30000);
 }
 
-/* RENDERING */
 function renderPOSApp() { renderCategories(); renderProducts(); renderCart(); }
+
 function renderCategories() {
   const cats = ['Semua', ...new Set(POS.products.map(p => p.category).filter(Boolean))];
   const el = $p('posCategories');
   if (!el) return;
-  el.innerHTML = cats.map(c =>
-    `<button onclick="setCategory('${escP(c).replace(/'/g, "\\'")}')" class="pos-cat-btn ${POS.activeCategory === c ? 'active' : ''}">${escP(c)}</button>`
-  ).join('');
+  el.innerHTML = cats.map(c => `<button onclick="setCategory('${escP(c).replace(/'/g, "\\'")}')" class="pos-cat-btn ${POS.activeCategory === c ? 'active' : ''}">${escP(c)}</button>`).join('');
 }
 function setCategory(c) { POS.activeCategory = c; renderCategories(); renderProducts(); }
 
@@ -203,11 +205,8 @@ function renderProducts() {
     const stock = Number(p.stock_qty) || 0;
     const isOut = p.track_stock && stock <= 0;
     const isLow = p.track_stock && stock > 0 && stock <= (Number(p.low_stock_threshold) || 5);
-    const badge = isOut ? '<span class="pos-product-badge">HABIS</span>'
-      : isLow ? `<span class="pos-product-badge" style="background:#f59e0b">SISA ${stock}</span>` : '';
-    const img = p.image_url
-      ? `<img src="${escP(p.image_url)}" alt="${escP(p.name)}" onerror="this.style.display='none'">`
-      : '<div class="pos-product-noimg">📦</div>';
+    const badge = isOut ? '<span class="pos-product-badge">HABIS</span>' : isLow ? `<span class="pos-product-badge" style="background:#f59e0b">SISA ${stock}</span>` : '';
+    const img = p.image_url ? `<img src="${escP(p.image_url)}" alt="${escP(p.name)}" onerror="this.style.display='none'">` : '<div class="pos-product-noimg">📦</div>';
     return `<button onclick="addToCart(${p.id})" class="pos-product-card ${isOut ? 'is-out' : ''}">
       ${badge}${img}
       <div class="pos-product-name">${escP(p.name)}</div>
@@ -217,7 +216,6 @@ function renderProducts() {
   }).join('');
 }
 
-/* CART */
 function addToCart(productId) {
   const p = POS.products.find(x => x.id === productId);
   if (!p) return;
@@ -238,7 +236,7 @@ function decQty(id) {
 function incQty(id) {
   if (!POS.cart[id]) return;
   const p = POS.cart[id].product;
-  if (p.track_stock && POS.cart[id].qty >= Number(p.stock_qty)) return posToast(`⚠️ Stok maksimal ${p.stock_qty}`);
+  if (p.track_stock && POS.cart[id].qty >= Number(p.stock_qty)) return posToast(`⚠️ Maks ${p.stock_qty}`);
   POS.cart[id].qty++; renderCart();
 }
 function clearCart() {
@@ -260,29 +258,23 @@ function renderCart() {
   const wrap = $p('posCartItems');
   if (!wrap) return;
   if (!items.length) {
-    wrap.innerHTML = `<div class="pos-cart-empty">
-      <div class="pos-cart-empty-icon">🛒</div>
-      <p>Keranjang kosong</p>
-      <p style="font-size:10px">Tap produk untuk menambah</p>
-    </div>`;
+    wrap.innerHTML = `<div class="pos-cart-empty"><div class="pos-cart-empty-icon">🛒</div><p>Keranjang kosong</p><p style="font-size:10px">Tap produk untuk menambah</p></div>`;
   } else {
-    wrap.innerHTML = items.map(([id, it]) => `
-      <div class="pos-cart-item">
-        <div class="pos-cart-item-top">
-          <div class="pos-cart-item-name">${escP(it.product.name)}</div>
-          <button onclick="removeFromCart(${id})" class="pos-cart-item-remove">✕</button>
-        </div>
-        <div class="pos-cart-item-price">${fmtP(it.product.price)} × ${it.qty}</div>
-        <div class="pos-cart-item-bottom">
-          <div class="pos-cart-qty">
-            <button onclick="decQty(${id})" class="minus">−</button>
-            <span>${it.qty}</span>
-            <button onclick="incQty(${id})">+</button>
-          </div>
-          <div class="pos-cart-item-subtotal">${fmtP(it.product.price * it.qty)}</div>
-        </div>
+    wrap.innerHTML = items.map(([id, it]) => `<div class="pos-cart-item">
+      <div class="pos-cart-item-top">
+        <div class="pos-cart-item-name">${escP(it.product.name)}</div>
+        <button onclick="removeFromCart(${id})" class="pos-cart-item-remove">✕</button>
       </div>
-    `).join('');
+      <div class="pos-cart-item-price">${fmtP(it.product.price)} × ${it.qty}</div>
+      <div class="pos-cart-item-bottom">
+        <div class="pos-cart-qty">
+          <button onclick="decQty(${id})" class="minus">−</button>
+          <span>${it.qty}</span>
+          <button onclick="incQty(${id})">+</button>
+        </div>
+        <div class="pos-cart-item-subtotal">${fmtP(it.product.price * it.qty)}</div>
+      </div>
+    </div>`).join('');
   }
   const sub = calcSubtotal(), disc = calcDiscount(), total = calcTotal();
   $p('posSubtotal').textContent = fmtP(sub);
@@ -300,14 +292,12 @@ function updatePendingBadge() {
   else badge.classList.add('hidden');
 }
 
-/* SEARCH */
 function clearPosSearch() {
   POS.query = ''; $p('posSearch').value = '';
   $p('posSearchClear').classList.add('hidden');
   renderProducts();
 }
 
-/* DISCOUNT */
 function openDiscountModal() {
   if (!Object.keys(POS.cart).length) return posToast('Keranjang kosong');
   $p('discountInput').value = POS.discount.value || '';
@@ -327,7 +317,6 @@ function applyDiscount() {
   posToast(`✓ Diskon ${POS.discount.type === 'percent' ? val + '%' : fmtP(val)}`);
 }
 
-/* PAYMENT */
 function openPaymentModal() {
   const total = calcTotal();
   if (total <= 0) return posToast('Tidak ada item');
@@ -356,8 +345,7 @@ function setPayAmount(amt) {
 function updateChange() {
   const total = calcTotal();
   const paid = Number($p('payAmountInput').value) || 0;
-  const change = Math.max(0, paid - total);
-  $p('changeDisplay').textContent = fmtP(change);
+  $p('changeDisplay').textContent = fmtP(Math.max(0, paid - total));
 }
 
 async function processPayment() {
@@ -366,7 +354,7 @@ async function processPayment() {
   let paid = 0, change = 0;
   if (method === 'Tunai') {
     paid = Number($p('payAmountInput').value) || 0;
-    if (paid < total) return posToast('⚠️ Uang diterima kurang');
+    if (paid < total) return posToast('⚠️ Uang kurang');
     change = paid - total;
   } else { paid = total; change = 0; }
 
@@ -400,47 +388,31 @@ async function processPayment() {
   closePaymentModal(); renderCart();
   showReceiptPreview(txn);
 
-  if (POS.settings.autoPrint) {
-    setTimeout(() => { closeReceiptModal(); printReceiptNow(txn); }, 800);
-  }
-  if (POS.settings.cashDrawer && POS.btCharacteristic) {
-    try { await triggerCashDrawer(); } catch {}
-  }
+  if (POS.settings.autoPrint) setTimeout(() => { closeReceiptModal(); printReceiptNow(txn); }, 800);
+  if (POS.settings.cashDrawer && POS.btCharacteristic) { try { await triggerCashDrawer(); } catch {} }
   if (isOnline && POS.settings.autoSync) setTimeout(() => syncNow(false), 500);
-  posToast('✓ Transaksi berhasil — ' + fmtP(total));
+  posToast('✓ Transaksi — ' + fmtP(total));
 }
 
-/* RECEIPT PREVIEW */
 function buildReceiptHTML(txn) {
   const s = POS.settings;
   const line = '<div class="r-line"></div>';
   const row = (l, r) => `<div class="r-row"><span>${l}</span><span>${r}</span></div>`;
-  const itemsHtml = txn.items.map(it =>
-    `<div style="margin-top:3px">${escP(it.name)}</div>${row(`&nbsp;&nbsp;${it.qty} x ${fmtP(it.price)}`, fmtP(it.qty * it.price))}`
-  ).join('');
+  const itemsHtml = txn.items.map(it => `<div style="margin-top:3px">${escP(it.name)}</div>${row(`&nbsp;&nbsp;${it.qty} x ${fmtP(it.price)}`, fmtP(it.qty * it.price))}`).join('');
   const dt = new Date(txn.transaction_at);
   return `
     <div class="r-center r-bold" style="font-size:13px">${escP(s.storeName || 'TOKO')}</div>
     <div class="r-center" style="font-size:9.5px">${escP(s.storeAddress || '')}</div>
     <div class="r-center" style="font-size:9.5px">${escP(s.storeCity || '')}</div>
     <div class="r-center" style="font-size:9.5px">Telp: ${escP(s.storePhone || '')}</div>
-    ${line}
-    ${row('No.', txn.id)}${row('Tgl', dt.toLocaleString('id-ID'))}${row('Kasir', escP(txn.cashier_name))}
-    ${line}
-    <div class="r-bold" style="font-size:10.5px;margin-bottom:2px">ITEM</div>
-    ${itemsHtml}
-    ${line}
+    ${line}${row('No.', txn.id)}${row('Tgl', dt.toLocaleString('id-ID'))}${row('Kasir', escP(txn.cashier_name))}${line}
+    <div class="r-bold" style="font-size:10.5px;margin-bottom:2px">ITEM</div>${itemsHtml}${line}
     ${row('Subtotal', fmtP(txn.subtotal))}
     ${txn.discount > 0 ? row('Diskon', '-' + fmtP(txn.discount)) : ''}
     ${row('TOTAL', `<b>${fmtP(txn.total)}</b>`)}
-    ${line}
-    ${row('Bayar (' + txn.payment_method + ')', fmtP(txn.payment_amount))}
-    ${row('Kembali', fmtP(txn.change_amount))}
-    ${line}
+    ${line}${row('Bayar (' + txn.payment_method + ')', fmtP(txn.payment_amount))}${row('Kembali', fmtP(txn.change_amount))}${line}
     <div class="r-center" style="font-size:9.5px;margin-top:4px">${escP(s.footerMsg || 'Terima kasih')}</div>
-    <div class="r-center" style="font-size:8px;margin-top:4px">${dt.toLocaleString('id-ID')}</div>
-    <div style="height:6mm"></div>
-  `;
+    <div style="height:6mm"></div>`;
 }
 function showReceiptPreview(txn) {
   $p('receiptPreview').innerHTML = `<div class="receipt">${buildReceiptHTML(txn)}</div>`;
@@ -458,14 +430,12 @@ function shareReceiptWA(txnOverride) {
   txn.items.forEach(it => { text += `• ${it.name}\n  ${it.qty} x ${fmtP(it.price)} = ${fmtP(it.qty * it.price)}\n`; });
   text += `━━━━━━━━━━━━━\nSubtotal: ${fmtP(txn.subtotal)}\n`;
   if (txn.discount > 0) text += `Diskon: -${fmtP(txn.discount)}\n`;
-  text += `*TOTAL: ${fmtP(txn.total)}*\nBayar (${txn.payment_method}): ${fmtP(txn.payment_amount)}\nKembali: ${fmtP(txn.change_amount)}\n\n`;
-  text += `${s.footerMsg || 'Terima kasih'}`;
+  text += `*TOTAL: ${fmtP(txn.total)}*\nBayar: ${fmtP(txn.payment_amount)}\nKembali: ${fmtP(txn.change_amount)}\n\n${s.footerMsg || 'Terima kasih'}`;
   const target = custPhone ? `62${custPhone.replace(/^0/, '')}` : '';
   const url = target ? `https://wa.me/${target}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
 }
 
-/* PRINT */
 async function printReceiptNow(txnOverride) {
   const txn = txnOverride || POS.currentTxn;
   if (!txn) return;
@@ -477,15 +447,11 @@ async function printReceiptNow(txnOverride) {
   setTimeout(() => window.print(), 200);
 }
 
-/* BLUETOOTH ESC/POS */
 async function connectBluetooth() {
-  if (!navigator.bluetooth) return posToast('❌ Browser tidak mendukung Bluetooth (gunakan Chrome/Edge)');
+  if (!navigator.bluetooth) return posToast('❌ Browser tidak mendukung BT');
   try {
     const device = await navigator.bluetooth.requestDevice({
-      filters: [
-        { namePrefix: 'Printer' }, { namePrefix: 'POS' }, { namePrefix: 'BT' },
-        { namePrefix: 'RPP' }, { services: [0xFFE0] }, { services: [0x18F0] }
-      ],
+      filters: [{ namePrefix: 'Printer' }, { namePrefix: 'POS' }, { namePrefix: 'BT' }, { namePrefix: 'RPP' }, { services: [0xFFE0] }, { services: [0x18F0] }],
       optionalServices: [0xFFE0, 0x18F0, 0x1101]
     });
     const server = await device.gatt.connect();
@@ -500,19 +466,16 @@ async function connectBluetooth() {
     POS.btDevice = device;
     POS.btCharacteristic = characteristic;
     $p('btStatus').textContent = '✅ Terhubung: ' + (device.name || 'Printer');
-    posToast('✓ Printer Bluetooth terhubung');
+    posToast('✓ Printer BT terhubung');
   } catch (err) {
     $p('btStatus').textContent = '❌ Gagal: ' + err.message;
     posToast('❌ ' + err.message);
   }
 }
-
 async function triggerCashDrawer() {
   if (!POS.btCharacteristic) return;
-  const cmd = new Uint8Array([0x1B, 0x70, 0x00, 0x19, 0xFA]);
-  await POS.btCharacteristic.writeValue(cmd);
+  await POS.btCharacteristic.writeValue(new Uint8Array([0x1B, 0x70, 0x00, 0x19, 0xFA]));
 }
-
 async function printViaBluetooth(txn) {
   if (!POS.btCharacteristic) throw new Error('Printer BT belum terhubung');
   const escpos = buildESCPOS(txn);
@@ -521,9 +484,8 @@ async function printViaBluetooth(txn) {
     await POS.btCharacteristic.writeValue(chunk);
     await new Promise(r => setTimeout(r, 30));
   }
-  posToast('✓ Struk dicetak via Bluetooth');
+  posToast('✓ Struk dicetak via BT');
 }
-
 function buildESCPOS(txn) {
   const s = POS.settings;
   const enc = new TextEncoder();
@@ -572,15 +534,15 @@ function chunkBytes(arr, size) {
   return chunks;
 }
 
-/* SYNC */
 async function syncNow(showToast = false) {
-  if (!isOnline) { if (showToast) posToast('📴 Offline — tidak bisa sinkronisasi'); return; }
-  const pin = prompt('Masukkan PIN kasir untuk sinkronisasi:', '');
+  if (!isOnline) { if (showToast) posToast('📴 Offline'); return; }
+  const pin = prompt('PIN kasir untuk sinkronisasi:', '');
   if (!pin) return;
   const pending = loadTransactions().filter(t => !t.synced);
-  if (!pending.length) { if (showToast) posToast('✓ Semua transaksi sudah tersinkron'); return; }
+  if (!pending.length) { if (showToast) posToast('✓ Semua tersinkron'); return; }
   try {
-    const { data, error } = await supabase.functions.invoke('pos-offline', {
+    const client = getPOSClient();
+    const { data, error } = await client.functions.invoke('pos-offline', {
       body: { action: 'sync', pin, device_id: POS.deviceId, transactions: pending }
     });
     if (error) throw error;
@@ -589,21 +551,21 @@ async function syncNow(showToast = false) {
     const txns = loadTransactions().map(t => syncedIds.has(t.id) ? { ...t, synced: true, synced_at: nowP() } : t);
     saveTransactions(txns);
     updatePendingBadge();
-    posToast(`✓ ${data.inserted || 0} transaksi tersinkron`);
-  } catch (err) { posToast('❌ Sync gagal: ' + err.message); }
+    posToast(`✓ ${data.inserted || 0} tersinkron`);
+  } catch (err) { posToast('❌ Sync: ' + err.message); }
 }
 function openSyncStatus() {
   const pending = loadTransactions().filter(t => !t.synced);
   if (!pending.length) return posToast('✓ Semua tersinkron');
-  if (confirm(`Ada ${pending.length} transaksi belum tersinkron.\n\nSinkronisasi sekarang?`)) syncNow(true);
+  if (confirm(`Ada ${pending.length} transaksi pending. Sinkronisasi sekarang?`)) syncNow(true);
 }
 
-/* PRODUCTS REFRESH */
 async function refreshProductsCache() {
-  if (!isOnline) return posToast('📴 Offline — tidak bisa refresh');
-  posToast('⏳ Mengambil produk terbaru...');
+  if (!isOnline) return posToast('📴 Offline');
+  posToast('⏳ Mengambil produk...');
   try {
-    const { data, error } = await supabase.functions.invoke('pos-offline', { body: { action: 'get-products' } });
+    const client = getPOSClient();
+    const { data, error } = await client.functions.invoke('pos-offline', { body: { action: 'get-products' } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     const products = (data.products || []).map(p => ({ ...p, price: Number(p.price) }));
@@ -614,28 +576,20 @@ async function refreshProductsCache() {
   } catch (err) { posToast('❌ ' + err.message); }
 }
 
-/* HISTORY */
 function openHistory() {
   toggleSidebar();
   const txns = loadTransactions().slice(0, 50);
   const list = $p('historyList');
   if (!txns.length) list.innerHTML = '<p style="text-align:center;padding:30px;color:#94a3b8">Belum ada transaksi</p>';
-  else list.innerHTML = txns.map(t => `
-    <div class="pos-history-item">
-      <div class="pos-history-head">
-        <span class="pos-history-id">${escP(t.id)}</span>
-        <span class="pos-history-total">${fmtP(t.total)}</span>
-      </div>
-      <div class="pos-history-meta">
-        ${new Date(t.transaction_at).toLocaleString('id-ID')} • ${t.items.length} item • ${t.synced ? '✅ Synced' : '⏳ Pending'}
-      </div>
-      <div class="pos-history-actions">
-        <button onclick="reprintTxn('${t.id}')">🖨️ Cetak</button>
-        <button onclick="shareWAFromHistory('${t.id}')" class="wa">📱 WA</button>
-        <button onclick="deleteTxn('${t.id}')" class="del">🗑</button>
-      </div>
+  else list.innerHTML = txns.map(t => `<div class="pos-history-item">
+    <div class="pos-history-head"><span class="pos-history-id">${escP(t.id)}</span><span class="pos-history-total">${fmtP(t.total)}</span></div>
+    <div class="pos-history-meta">${new Date(t.transaction_at).toLocaleString('id-ID')} • ${t.items.length} item • ${t.synced ? '✅' : '⏳'}</div>
+    <div class="pos-history-actions">
+      <button onclick="reprintTxn('${t.id}')">🖨️ Cetak</button>
+      <button onclick="shareWAFromHistory('${t.id}')" class="wa">📱 WA</button>
+      <button onclick="deleteTxn('${t.id}')" class="del">🗑</button>
     </div>
-  `).join('');
+  </div>`).join('');
   $p('historyModal').classList.remove('hidden');
 }
 function closeHistory() { $p('historyModal').classList.add('hidden'); }
@@ -649,13 +603,12 @@ function shareWAFromHistory(id) {
   if (t) shareReceiptWA(t);
 }
 function deleteTxn(id) {
-  if (!confirm('Hapus transaksi dari riwayat lokal?')) return;
+  if (!confirm('Hapus transaksi?')) return;
   saveTransactions(loadTransactions().filter(t => t.id !== id));
   openHistory();
-  posToast('✓ Transaksi dihapus');
+  posToast('✓ Dihapus');
 }
 
-/* REPORTS */
 function openReports() { toggleSidebar(); $p('reportsModal').classList.remove('hidden'); loadReport('today'); }
 function closeReports() { $p('reportsModal').classList.add('hidden'); }
 function loadReport(period) {
@@ -679,18 +632,16 @@ function loadReport(period) {
   txns.forEach(t => t.items.forEach(it => { prodCount[it.name] = (prodCount[it.name] || 0) + it.qty; }));
   const topProds = Object.entries(prodCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $p('reportContent').innerHTML = `
-    <div class="pos-report-card"><div class="pos-report-label">Total Penjualan</div><div class="pos-report-value">${fmtP(total)}</div></div>
-    <div class="pos-report-card"><div class="pos-report-label">Jumlah Transaksi</div><div class="pos-report-value">${count}</div></div>
+    <div class="pos-report-card"><div class="pos-report-label">Total</div><div class="pos-report-value">${fmtP(total)}</div></div>
+    <div class="pos-report-card"><div class="pos-report-label">Transaksi</div><div class="pos-report-value">${count}</div></div>
     <div class="pos-report-card"><div class="pos-report-label">Rata-rata</div><div class="pos-report-value">${fmtP(avg)}</div></div>
     <div class="pos-report-card"><div class="pos-report-label">Item Terjual</div><div class="pos-report-value">${itemCount} pcs</div></div>
-    <p style="font-weight:800;margin-top:12px;margin-bottom:6px;font-size:12px">💳 Metode Pembayaran</p>
+    <p style="font-weight:800;margin-top:12px;margin-bottom:6px;font-size:12px">💳 Metode</p>
     ${Object.entries(byPay).map(([m, v]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px"><span>${escP(m)}</span><b>${fmtP(v)}</b></div>`).join('') || '<p style="font-size:11px;color:#94a3b8">-</p>'}
-    <p style="font-weight:800;margin-top:12px;margin-bottom:6px;font-size:12px">🏆 Produk Terlaris</p>
-    ${topProds.map(([n, q], i) => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px"><span>${i+1}. ${escP(n)}</span><b>${q}x</b></div>`).join('') || '<p style="font-size:11px;color:#94a3b8">-</p>'}
-  `;
+    <p style="font-weight:800;margin-top:12px;margin-bottom:6px;font-size:12px">🏆 Terlaris</p>
+    ${topProds.map(([n, q], i) => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px"><span>${i+1}. ${escP(n)}</span><b>${q}x</b></div>`).join('') || '<p style="font-size:11px;color:#94a3b8">-</p>'}`;
 }
 
-/* SETTINGS */
 function openSettings() {
   toggleSidebar();
   $p('settingCashier').value = POS.settings.cashierName || '';
@@ -717,14 +668,10 @@ function saveSettings() {
   posToast('✓ Pengaturan disimpan');
 }
 
-/* BACKUP */
 function openBackup() { toggleSidebar(); $p('backupModal').classList.remove('hidden'); }
 function closeBackup() { $p('backupModal').classList.add('hidden'); }
 function exportBackup() {
-  const backup = {
-    version: 1, exported_at: nowP(), device_id: POS.deviceId,
-    settings: POS.settings, products: loadProductsCache(), transactions: loadTransactions()
-  };
+  const backup = { version: 1, exported_at: nowP(), device_id: POS.deviceId, settings: POS.settings, products: loadProductsCache(), transactions: loadTransactions() };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -736,8 +683,8 @@ function exportBackup() {
 }
 async function importBackup() {
   const file = $p('backupFileInput').files?.[0];
-  if (!file) return posToast('Pilih file backup dulu');
-  if (!confirm('Timpa data saat ini dengan backup?')) return;
+  if (!file) return posToast('Pilih file dulu');
+  if (!confirm('Timpa data dengan backup?')) return;
   try {
     const text = await file.text();
     const backup = JSON.parse(text);
@@ -752,16 +699,13 @@ async function importBackup() {
   } catch (err) { posToast('❌ File tidak valid: ' + err.message); }
 }
 
-/* SIDEBAR */
 function toggleSidebar() {
-  const sb = $p('posSidebar');
-  const ov = $p('sidebarOverlay');
+  const sb = $p('posSidebar'), ov = $p('sidebarOverlay');
   const open = sb.classList.contains('open');
   sb.classList.toggle('open', !open);
   ov.classList.toggle('hidden', open);
 }
 
-/* INIT */
 async function initPOS() {
   loadSettings();
   POS.products = loadProductsCache();
@@ -769,8 +713,6 @@ async function initPOS() {
   updateNetworkStatus();
   $p('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') unlockPOS(); });
   setTimeout(() => $p('pinInput').focus(), 300);
-
-  // Bind search & amount input
   $p('posSearch').addEventListener('input', e => {
     POS.query = e.target.value;
     $p('posSearchClear').classList.toggle('hidden', !POS.query);
@@ -780,7 +722,8 @@ async function initPOS() {
 
   if (isOnline) {
     try {
-      const { data } = await supabase.functions.invoke('pos-offline', { body: { action: 'get-status' } });
+      const client = getPOSClient();
+      const { data } = await client.functions.invoke('pos-offline', { body: { action: 'get-status' } });
       if (data && !data.enabled) {
         $p('lockSub').textContent = '⚠️ POS offline dinonaktifkan oleh admin';
         $p('btnUnlock').disabled = true;
@@ -789,7 +732,7 @@ async function initPOS() {
         POS.deviceId = data.device_id;
       }
       if (data?.enabled) await refreshProductsCache();
-    } catch (err) { console.warn('Status check failed (offline?)', err); }
+    } catch (err) { console.warn('Status check failed:', err); }
   }
   renderPOSApp();
 }
