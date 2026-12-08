@@ -1,5 +1,11 @@
+/* =========================================================
+   INIT SUPABASE
+   ========================================================= */
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+/* =========================================================
+   STATE
+   ========================================================= */
 let products = [];
 let cart = {};
 let activeCat = 'Semua';
@@ -8,32 +14,66 @@ let lastOrder = null;
 let adminPassword = sessionStorage.getItem('admin_pw') || null;
 let currentShareData = null;
 
-/* ============ UTIL ============ */
+/* =========================================================
+   UTIL
+   ========================================================= */
 const $ = id => document.getElementById(id);
 const fmt = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 const PLACEHOLDER = 'https://placehold.co/300x300/e0f2fe/0284c7?text=No+Image';
 
 function esc(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-function titleCase(s) { return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
-function loadCart() { try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; } }
+function titleCase(s) {
+  return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+function loadCart() {
+  try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; }
+}
 function saveCart() { localStorage.setItem('cart', JSON.stringify(cart)); }
-function cartItems() { return Object.entries(cart).map(([id, qty]) => { const p = products.find(x => String(x.id) === String(id)); return p ? { ...p, qty } : null; }).filter(Boolean); }
+function cartItems() {
+  return Object.entries(cart).map(([id, qty]) => {
+    const p = products.find(x => String(x.id) === String(id));
+    return p ? { ...p, qty } : null;
+  }).filter(Boolean);
+}
 const cartSubtotal = () => cartItems().reduce((s, i) => s + i.price * i.qty, 0);
 const cartQtyTotal = () => Object.values(cart).reduce((s, q) => s + q, 0);
 
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.add('hide'), 2200); }
-function imgTag(url, alt, className, style = '') { const src = url || PLACEHOLDER; return `<img src="${esc(src)}" alt="${esc(alt)}" class="${className}" style="${style}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`; }
-function openExternal(url) { const win = window.open(url, '_blank', 'noopener,noreferrer'); if (!win) toast('⚠️ Popup diblokir — izinkan popup untuk share'); return win; }
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg;
+  t.classList.remove('hide');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hide'), 2200);
+}
+function imgTag(url, alt, className, style = '') {
+  const src = url || PLACEHOLDER;
+  return `<img src="${esc(src)}" alt="${esc(alt)}" class="${className}" style="${style}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
+}
+function openExternal(url) {
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!win) toast('⚠️ Popup diblokir — izinkan popup untuk share');
+  return win;
+}
 
-/* ============ LOAD PRODUK ============ */
+/* =========================================================
+   LOAD PRODUK
+   ========================================================= */
 async function loadProducts(showToast = false) {
-  $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500"><div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div><p class="text-sm">Memuat produk...</p></div>`;
+  $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500">
+    <div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div>
+    <p class="text-sm">Memuat produk...</p>
+  </div>`;
   const { data, error } = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
   if (error) {
     console.error('loadProducts:', error);
-    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500"><div class="text-5xl mb-3">⚠️</div><p class="text-sm font-semibold">Gagal memuat produk</p><p class="text-xs mt-1">${esc(error.message)}</p><button onclick="loadProducts()" class="btn-secondary mt-3" style="flex:none;padding:8px 20px">Coba lagi</button></div>`;
+    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500">
+      <div class="text-5xl mb-3">⚠️</div>
+      <p class="text-sm font-semibold">Gagal memuat produk</p>
+      <p class="text-xs mt-1">${esc(error.message)}</p>
+      <button onclick="loadProducts()" class="btn-secondary mt-3" style="flex:none;padding:8px 20px">Coba lagi</button>
+    </div>`;
     return;
   }
   products = (data || []).map(p => ({ ...p, price: Number(p.price) }));
@@ -42,7 +82,9 @@ async function loadProducts(showToast = false) {
   if (showToast) toast(`✓ ${products.length} produk dimuat`);
 }
 
-/* ============ RENDER ============ */
+/* =========================================================
+   RENDER KATEGORI & PRODUK
+   ========================================================= */
 function renderCategories() {
   const cats = ['Semua', ...new Set(products.map(p => p.category).filter(Boolean))];
   $('categories').innerHTML = cats.map(c => {
@@ -54,10 +96,17 @@ function renderCategories() {
 function setCat(c) { activeCat = c; renderCategories(); renderProducts(); }
 
 function renderProducts() {
-  const list = products.filter(p => (activeCat === 'Semua' || p.category === activeCat) && (p.name || '').toLowerCase().includes(query.toLowerCase()));
+  const list = products.filter(p =>
+    (activeCat === 'Semua' || p.category === activeCat) &&
+    (p.name || '').toLowerCase().includes(query.toLowerCase())
+  );
   $('productCount').textContent = `(${list.length})`;
   if (!list.length) {
-    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500"><div class="text-5xl mb-3">📦</div><p class="text-sm font-semibold">Belum ada produk</p><p class="text-xs mt-1">Tambahkan lewat panel admin ⚙️</p></div>`;
+    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500">
+      <div class="text-5xl mb-3">📦</div>
+      <p class="text-sm font-semibold">Belum ada produk</p>
+      <p class="text-xs mt-1">Tambahkan lewat panel admin ⚙️</p>
+    </div>`;
     return;
   }
   $('products').innerHTML = list.map(p => {
@@ -75,26 +124,28 @@ function renderProducts() {
   }).join('');
 }
 
-/* ============ CART ============ */
+/* =========================================================
+   CART ACTIONS
+   ========================================================= */
 function add(id) { cart[id] = (cart[id] || 0) + 1; saveCart(); refreshAll(); const p = products.find(x => String(x.id) === String(id)); if (p) toast(`✓ ${p.name} ditambahkan`); }
 function dec(id) { if (!cart[id]) return; cart[id]--; if (cart[id] <= 0) delete cart[id]; saveCart(); refreshAll(); }
 function removeItem(id) { delete cart[id]; saveCart(); refreshAll(); }
 function refreshAll() { renderProducts(); renderCart(); updateBadges(); updateSummary(); }
 
 function updateBadges() {
-  const qty = cartQtyTotal();
-  const total = cartSubtotal();
+  const qty = cartQtyTotal(); const total = cartSubtotal();
   const badge = $('cartCount');
   if (qty > 0) { badge.textContent = qty; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
   const fc = $('floatCart');
   const drawerOpen = $('cartDrawer').classList.contains('open');
-  if (qty > 0 && !drawerOpen) { $('floatCount').textContent = `${qty} item`; $('floatTotal').textContent = fmt(total); fc.classList.remove('hidden'); }
-  else fc.classList.add('hidden');
+  if (qty > 0 && !drawerOpen) { $('floatCount').textContent = `${qty} item`; $('floatTotal').textContent = fmt(total); fc.classList.remove('hidden'); } else fc.classList.add('hidden');
 }
 
+/* =========================================================
+   CART DRAWER
+   ========================================================= */
 function renderCart() {
-  const items = cartItems();
-  const box = $('cartItems');
+  const items = cartItems(); const box = $('cartItems');
   $('cartItemCount').textContent = `${cartQtyTotal()} produk`;
   if (!items.length) {
     box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-sky-400 py-16"><div class="text-6xl mb-3">🛒</div><p class="font-semibold text-sky-600">Keranjang masih kosong</p><p class="text-xs mt-1">Yuk pilih produk dulu</p></div>`;
@@ -110,11 +161,12 @@ function renderCart() {
   $('cartShipping').textContent = items.length ? fmt(ONGKIR) : 'Rp 0';
   $('btnCheckout').disabled = !items.length;
 }
-
 function openCart() { $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.add('open'); $('cartDrawer').setAttribute('aria-hidden', 'false'); $('floatCart').classList.add('hidden'); renderCart(); }
 function closeCart() { $('cartOverlay').classList.add('hidden'); $('cartDrawer').classList.remove('open'); $('cartDrawer').setAttribute('aria-hidden', 'true'); updateBadges(); }
 
-/* ============ CHECKOUT ============ */
+/* =========================================================
+   CHECKOUT
+   ========================================================= */
 function openCheckout() {
   if (!cartItems().length) return;
   closeCart();
@@ -127,8 +179,7 @@ function openCheckout() {
 function closeCheckout() { $('checkoutOverlay').classList.remove('show'); updateBadges(); }
 
 function renderOrderSummary() {
-  const items = cartItems();
-  const sub = cartSubtotal();
+  const items = cartItems(); const sub = cartSubtotal();
   $('orderSummary').innerHTML = `<p class="font-semibold text-sky-800 mb-1.5">🧾 Ringkasan (${items.length} produk)</p>
     ${items.map(i => `<div class="flex justify-between text-xs text-sky-700"><span class="truncate pr-2">${i.qty}× ${esc(i.name)}</span><span class="font-semibold text-sky-900 whitespace-nowrap">${fmt(i.price * i.qty)}</span></div>`).join('')}
     <div class="border-t border-sky-200/60 mt-1.5 pt-1.5 flex justify-between font-bold text-sky-900"><span>Subtotal</span><span>${fmt(sub)}</span></div>`;
@@ -182,8 +233,7 @@ async function submitOrder(e) {
   if (!order) return;
   const btn = $('btnSubmitOrder');
   const originalText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '⏳ Memproses...';
+  btn.disabled = true; btn.textContent = '⏳ Memproses...';
   try {
     let memberInfo = null;
     if (window.memberToken && typeof submitOrderWithMember === 'function') {
@@ -200,16 +250,11 @@ async function submitOrder(e) {
     const url = `https://wa.me/${STORE.wa}?text=${encodeURIComponent(buildWAMessage(order, memberInfo))}`;
     const win = window.open(url, '_blank');
     if (!win) toast('⚠️ Popup diblokir — izinkan popup untuk kirim WA');
-    closeCheckout();
-    showSuccess(order);
+    closeCheckout(); showSuccess(order);
     if (window.memberToken && typeof loadMemberDashboard === 'function') setTimeout(() => loadMemberDashboard(), 500);
   } catch (err) {
-    console.error(err);
-    toast('❌ ' + (err.message || 'Gagal memproses order'));
-  } finally {
-    btn.disabled = false;
-    btn.textContent = originalText;
-  }
+    console.error(err); toast('❌ ' + (err.message || 'Gagal memproses order'));
+  } finally { btn.disabled = false; btn.textContent = originalText; }
 }
 
 function printOnly() {
@@ -248,7 +293,9 @@ function showSuccess(order) { $('successId').textContent = order.id; $('successT
 function printReceipt() { if (!lastOrder) return; $('printArea').innerHTML = buildReceiptHTML(lastOrder, lastOrder.memberInfo); setTimeout(() => window.print(), 150); }
 function finishOrder() { $('successOverlay').classList.remove('show'); cart = {}; saveCart(); lastOrder = null; $('checkoutForm').reset(); refreshAll(); toast('Terima kasih! 🙏'); }
 
-/* ============ SHARE ============ */
+/* =========================================================
+   SHARE
+   ========================================================= */
 function getBaseUrl() { return `${location.origin}${location.pathname}`; }
 function getProductShareUrl(id) { return `${getBaseUrl()}?produk=${encodeURIComponent(id)}`; }
 function getPromoShareUrl() { return `${getBaseUrl()}?promo=1`; }
@@ -290,7 +337,9 @@ function handleDeepLink() {
   if (params.get('promo') === '1') setTimeout(() => openSharePromo(), 350);
 }
 
-/* ============ ADMIN ============ */
+/* =========================================================
+   ADMIN
+   ========================================================= */
 function openAdmin() {
   $('adminOverlay').classList.add('show');
   if (adminPassword) { $('adminLogin').classList.add('hidden'); $('adminForm').classList.remove('hidden'); adminTab('add'); }
@@ -331,32 +380,26 @@ async function addProduct() {
   const price = Number($('newPrice').value);
   const category = $('newCategory').value.trim() || 'Sembako';
   const file = $('newImage').files?.[0];
-  const status = $('adminStatus');
-  const btn = $('btnAddProduct');
+  const status = $('adminStatus'); const btn = $('btnAddProduct');
   if (!name || !price) return toast('Nama & harga wajib diisi');
   if (!file) return toast('Pilih foto produk dulu');
   if (!adminPassword) return toast('Silakan login dulu');
   btn.disabled = true; status.textContent = '⏳ Mengunggah foto...';
   try {
     const formData = new FormData();
-    formData.append('name', name);
-    formData.append('price', String(price));
-    formData.append('category', category);
-    formData.append('adminPassword', adminPassword);
+    formData.append('name', name); formData.append('price', String(price));
+    formData.append('category', category); formData.append('adminPassword', adminPassword);
     formData.append('image', file);
     const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_ADD_PRODUCT, { body: formData });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     status.textContent = '✅ Produk berhasil ditambahkan!';
     $('newName').value = ''; $('newPrice').value = ''; $('newCategory').value = '';
-    $('newImage').value = ''; $('imagePreview').classList.add('hidden'); $('uploadPlaceholder').classList.remove('hidden'); $('imagePreviewImg').src = '';
-    await loadProducts();
-    renderAdminProducts();
-    toast('Produk baru ditambahkan ✓');
+    $('newImage').value = ''; $('imagePreview').classList.add('hidden');
+    $('uploadPlaceholder').classList.remove('hidden'); $('imagePreviewImg').src = '';
+    await loadProducts(); renderAdminProducts(); toast('Produk baru ditambahkan ✓');
   } catch (err) {
-    console.error(err);
-    status.textContent = '❌ ' + (err.message || 'Gagal');
-    toast('Gagal menambahkan produk');
+    console.error(err); status.textContent = '❌ ' + (err.message || 'Gagal'); toast('Gagal menambahkan produk');
   } finally { btn.disabled = false; }
 }
 
@@ -378,8 +421,7 @@ async function deleteProduct(id) {
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     toast('Produk dihapus');
-    await loadProducts();
-    renderAdminProducts();
+    await loadProducts(); renderAdminProducts();
   } catch (err) { toast('Gagal hapus: ' + (err.message || 'error')); }
 }
 
@@ -402,9 +444,57 @@ async function loadOrders() {
   } catch (err) { box.innerHTML = `<p class="text-center text-rose-500 py-4 text-sm">Gagal: ${esc(err.message)}</p>`; }
 }
 
-function initSearch() { $('search').addEventListener('input', e => { query = e.target.value; renderProducts(); }); }
-function clearSearch() { $('search').value = ''; query = ''; activeCat = 'Semua'; renderCategories(); renderProducts(); }
+/* =========================================================
+   MODERN BUTTONS
+   ========================================================= */
+async function handleRefresh() {
+  const btn = $('btnRefreshProducts');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  btn.classList.add('is-loading');
+  try {
+    await loadProducts(true);
+  } finally {
+    btn.classList.remove('is-loading');
+    btn.disabled = false;
+  }
+}
 
+function updateClearBtnVisibility() {
+  const btn = $('btnClearSearch');
+  if (!btn) return;
+  if (query.trim()) btn.classList.remove('is-hidden');
+  else btn.classList.add('is-hidden');
+}
+
+/* =========================================================
+   SEARCH
+   ========================================================= */
+function initSearch() {
+  $('search').addEventListener('input', e => {
+    query = e.target.value;
+    updateClearBtnVisibility();
+    renderProducts();
+  });
+  updateClearBtnVisibility();
+}
+
+function clearSearch() {
+  $('search').value = '';
+  query = '';
+  activeCat = 'Semua';
+  updateClearBtnVisibility();
+  renderCategories();
+  renderProducts();
+  const input = $('search');
+  input.focus();
+  input.classList.add('search-focus-anim');
+  setTimeout(() => input.classList.remove('search-focus-anim'), 400);
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
 (async function init() {
   loadCart();
   initSearch();
