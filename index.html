@@ -21,6 +21,7 @@
   <div class="blob b3"></div>
 </div>
 
+<!-- ============ HEADER ============ -->
 <header class="header-wrap">
   <div class="glass header-bar">
     <div class="flex items-center gap-3">
@@ -44,6 +45,7 @@
   </div>
 </header>
 
+<!-- ============ SEARCH + CATEGORIES ============ -->
 <div class="max-w-6xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
   <div class="glass rounded-2xl p-2 flex items-center gap-2">
     <span class="pl-2 text-sky-500">🔍</span>
@@ -59,6 +61,7 @@
   <div id="categories" class="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-1"></div>
 </div>
 
+<!-- ============ PRODUCTS ============ -->
 <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 pb-40">
   <div class="flex items-center justify-between mb-3 px-1">
     <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
@@ -76,6 +79,7 @@
   <div id="products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 </main>
 
+<!-- ============ FLOAT CART ============ -->
 <div id="floatCart" class="float-cart hidden">
   <button onclick="openCart()" class="glass-strong w-full rounded-2xl p-3 flex items-center justify-between hover:scale-[1.02] active:scale-[0.99] transition shadow-xl">
     <div class="flex items-center gap-3">
@@ -89,6 +93,7 @@
   </button>
 </div>
 
+<!-- ============ CART DRAWER ============ -->
 <div id="cartOverlay" class="overlay-backdrop hidden" onclick="closeCart()"></div>
 <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
   <div class="glass-strong rounded-3xl h-full flex flex-col overflow-hidden">
@@ -112,6 +117,7 @@
   </div>
 </aside>
 
+<!-- ============ CHECKOUT MODAL ============ -->
 <div id="checkoutOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:500px">
     <div class="modal-header">
@@ -178,6 +184,7 @@
   </div>
 </div>
 
+<!-- ============ SHARE MODAL ============ -->
 <div id="shareOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
     <div class="modal-header">
@@ -202,6 +209,7 @@
   </div>
 </div>
 
+<!-- ============ MEMBER MODAL ============ -->
 <div id="memberOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:460px">
     <div class="modal-header">
@@ -271,6 +279,7 @@
   </div>
 </div>
 
+<!-- ============ ADMIN MODAL ============ -->
 <div id="adminOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:560px">
     <div class="modal-header">
@@ -471,7 +480,7 @@
 
           <div class="glass rounded-xl p-3 space-y-2">
             <p class="font-bold text-sky-900 text-sm">🔐 PIN Kasir</p>
-            <p class="text-[11px] text-sky-600">PIN ini digunakan kasir untuk membuka halaman POS.</p>
+            <p class="text-[11px] text-sky-600">PIN ini digunakan kasir untuk membuka halaman POS. Disimpan terenkripsi di server.</p>
             <button onclick="setPosPin()" class="btn-primary-full" style="padding:10px">
               🔑 Set / Ubah PIN Kasir
             </button>
@@ -497,6 +506,42 @@
   </div>
 </div>
 
+<!-- ============ MODAL SET PIN KASIR ============ -->
+<div id="pinModal" class="modal-overlay">
+  <div class="modal-card glass-strong" style="max-width:420px">
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">🔐 Set PIN Kasir</h2>
+        <p class="text-xs text-sky-600">PIN 4-8 digit angka untuk buka halaman POS</p>
+      </div>
+      <button onclick="closePinModal()" class="close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="form-label">PIN Baru *</label>
+        <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+          placeholder="Contoh: 1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm"
+          onkeydown="if(event.key==='Enter')confirmSetPin()">
+      </div>
+      <div>
+        <label class="form-label">Konfirmasi PIN *</label>
+        <input id="confirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+          placeholder="Ulangi PIN" class="glass-input w-full rounded-xl px-4 py-3 text-sm"
+          onkeydown="if(event.key==='Enter')confirmSetPin()">
+      </div>
+      <div id="pinModalStatus" class="text-xs min-h-[20px]" style="line-height:1.4"></div>
+      <div class="flex gap-2 mt-2">
+        <button onclick="closePinModal()" class="btn-secondary" style="flex:1">Batal</button>
+        <button onclick="confirmSetPin()" id="btnConfirmPin" class="btn-primary-full" style="flex:1">💾 Simpan PIN</button>
+      </div>
+      <p class="text-[10px] text-sky-500 text-center mt-2">
+        PIN disimpan terenkripsi di server. Kasir menggunakan PIN ini untuk membuka halaman POS offline.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SUCCESS MODAL ============ -->
 <div id="successOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:380px">
     <div class="modal-body text-center">
