@@ -601,21 +601,88 @@ async function togglePosOffline() {
     }
   } catch (err) { toast('❌ ' + err.message); }
 }
-async function setPosPin() {
+
+/* =========================================================
+   ADMIN — SET PIN KASIR (via modal, FIXED)
+   ========================================================= */
+function setPosPin() {
   if (!adminPassword) return toast('Login admin dulu');
-  const pin = prompt('Set PIN kasir (4-8 digit angka):', '');
-  if (!pin) return;
-  if (!/^\d{4,8}$/.test(pin)) return toast('❌ PIN harus 4-8 digit angka');
-  try {
-    const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_POS_OFFLINE, {
-      body: { action: 'set-pin', adminPassword, pin }
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
-    toast('✓ PIN kasir diset');
-    localStorage.setItem('pos_pin_hash', data.pin_hash);
-  } catch (err) { toast('❌ ' + err.message); }
+  if (!$('pinModal')) return toast('❌ Modal PIN tidak ditemukan di HTML');
+  $('newPinInput').value = '';
+  $('confirmPinInput').value = '';
+  $('pinModalStatus').textContent = '';
+  $('pinModalStatus').style.color = '';
+  $('pinModal').classList.add('show');
+  setTimeout(() => $('newPinInput').focus(), 250);
 }
+
+function closePinModal() {
+  $('pinModal').classList.remove('show');
+}
+
+async function confirmSetPin() {
+  const pin1 = $('newPinInput').value.trim();
+  const pin2 = $('confirmPinInput').value.trim();
+  const status = $('pinModalStatus');
+  const btn = $('btnConfirmPin');
+
+  status.style.color = '#dc2626';
+  status.textContent = '';
+
+  if (!pin1) { status.textContent = 'PIN wajib diisi'; return; }
+  if (!/^\d{4,8}$/.test(pin1)) { status.textContent = 'PIN harus 4-8 digit angka'; return; }
+  if (pin1 !== pin2) { status.textContent = 'PIN tidak sama'; return; }
+  if (!adminPassword) { status.textContent = 'Sesi admin berakhir, login ulang'; return; }
+
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '⏳ Menyimpan...';
+  status.style.color = '#0369a1';
+  status.textContent = 'Mengirim ke server...';
+
+  try {
+    console.log('[set-pin] invoking pos-offline action=set-pin');
+    const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_POS_OFFLINE, {
+      body: { action: 'set-pin', adminPassword, pin: pin1 }
+    });
+    console.log('[set-pin] response:', { data, error });
+
+    if (error) {
+      throw new Error(error.message || 'Gagal menghubungi server. Pastikan Edge Function "pos-offline" sudah di-deploy.');
+    }
+    if (data?.error) {
+      throw new Error(data.error + (data.hint ? ' — ' + data.hint : ''));
+    }
+    if (!data?.ok || !data?.pin_hash) {
+      throw new Error('Server tidak mengembalikan konfirmasi PIN. Cek logs Edge Function.');
+    }
+
+    localStorage.setItem('pos_pin_hash', data.pin_hash);
+
+    status.style.color = '#15803d';
+    status.innerHTML = '✅ PIN berhasil disimpan!';
+    toast('✓ PIN kasir diset');
+    setTimeout(() => closePinModal(), 1200);
+  } catch (err) {
+    console.error('[set-pin] ERROR:', err);
+    let msg = err.message || 'Gagal menyimpan PIN';
+    status.style.color = '#dc2626';
+    status.innerHTML = '❌ ' + esc(msg);
+
+    const lower = msg.toLowerCase();
+    if (lower.includes('failed to send') || lower.includes('failed to fetch') || lower.includes('networkerror')) {
+      status.innerHTML += '<br><small style="color:#0369a1">💡 Edge Function belum di-deploy? Jalankan:<br><code style="font-size:9px">supabase functions deploy pos-offline --no-verify-jwt</code></small>';
+    } else if (lower.includes('column') && lower.includes('does not exist')) {
+      status.innerHTML += '<br><small style="color:#0369a1">💡 Jalankan <code>pos-offline-schema.sql</code> di SQL Editor Supabase.</small>';
+    } else if (lower.includes('unauthorized')) {
+      status.innerHTML += '<br><small style="color:#0369a1">💡 Password admin salah. Logout & login ulang.</small>';
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
 function openPosOfflinePage() { window.open('pos-offline.html', '_blank'); }
 
 /* =========================================================
