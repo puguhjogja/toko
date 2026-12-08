@@ -3,8 +3,8 @@
    ========================================================= */
 
 // ==== SUPABASE ====
-const SUPABASE_URL = 'https://xxxxxxxxxxxxx.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const SUPABASE_URL = 'https://woemharrugfgxqsarkyx.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_AgAZuYJE3fNgyde84BXuag_bg4R-G9C';
 
 // ==== INFO TOKO ====
 const STORE = {
