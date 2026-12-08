@@ -1,41 +1,88 @@
 /* =========================================================
-   SUPABASE CLIENT — Guard (anti-crash)
+   SUPABASE CLIENT — Guard Robust
    ========================================================= */
 let supabaseClient = null;
+let _supabaseInitError = null;
+
+function getConfigValue(name) {
+  // Prioritas 1: window.X
+  try {
+    if (typeof window[name] !== 'undefined' && window[name]) return window[name];
+  } catch (e) {}
+  // Prioritas 2: bare variable (const/let di global scope)
+  try {
+    const val = eval(name);
+    if (typeof val !== 'undefined' && val) return val;
+  } catch (e) {}
+  return '';
+}
 
 function initSupabaseClient() {
+  _supabaseInitError = null;
+
+  // 1. Cek CDN
   if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
-    console.error('[Supabase] CDN tidak ter-load. Cek koneksi atau adblock.');
+    _supabaseInitError = 'CDN Supabase tidak ter-load. Cek koneksi atau matikan adblock.';
+    console.error('[Supabase] ❌', _supabaseInitError);
     return null;
   }
-  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY
-      || window.SUPABASE_URL.includes('xxxxx')
-      || window.SUPABASE_ANON_KEY.startsWith('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')) {
-    console.error('[Supabase] config.js belum diisi dengan benar.');
+  console.log('[Supabase] ✓ CDN loaded');
+
+  // 2. Ambil config
+  const url = getConfigValue('SUPABASE_URL');
+  const key = getConfigValue('SUPABASE_ANON_KEY');
+
+  console.log('[Supabase] URL:', url ? url.substring(0, 40) : '(kosong)');
+  console.log('[Supabase] Key:', key ? key.substring(0, 30) + '...' : '(kosong)');
+
+  if (!url || !key) {
+    _supabaseInitError = 'config.js tidak ter-load atau SUPABASE_URL/SUPABASE_ANON_KEY kosong.';
+    console.error('[Supabase] ❌', _supabaseInitError);
     return null;
   }
+
+  // 3. Cek placeholder
+  if (
+    url.includes('xxxxx') ||
+    key.includes('...') ||
+    key.startsWith('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
+  ) {
+    _supabaseInitError = 'config.js masih placeholder. Isi URL + anon key dari Dashboard → Settings → API.';
+    console.error('[Supabase] ❌', _supabaseInitError);
+    return null;
+  }
+
+  // 4. Cek format URL
+  if (!url.startsWith('https://') || !url.includes('.supabase.co')) {
+    _supabaseInitError = 'SUPABASE_URL tidak valid. Format: https://xxxxx.supabase.co';
+    console.error('[Supabase] ❌', _supabaseInitError);
+    return null;
+  }
+
+  // 5. Buat client (sekali saja)
   if (supabaseClient) return supabaseClient;
   try {
-    supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-    console.log('[Supabase] ✓ Client initialized:', window.SUPABASE_URL);
+    supabaseClient = window.supabase.createClient(url, key);
+    window.supabaseClient = supabaseClient;
+    console.log('[Supabase] ✓ Client initialized:', url);
     return supabaseClient;
   } catch (err) {
-    console.error('[Supabase] createClient gagal:', err);
+    _supabaseInitError = 'createClient gagal: ' + err.message;
+    console.error('[Supabase] ❌', _supabaseInitError, err);
     return null;
   }
 }
 
 function getClient() {
   if (supabaseClient) return supabaseClient;
-  if (typeof window.getSupabaseClient === 'function') {
-    const c = window.getSupabaseClient();
-    if (c) return c;
-  }
-  if (window.supabaseClient) return window.supabaseClient;
-  throw new Error('Supabase client tidak tersedia. Cek config.js dan koneksi internet.');
+  const c = initSupabaseClient();
+  if (c) return c;
+  throw new Error(_supabaseInitError || 'Supabase client tidak tersedia.');
 }
 
 window.getSupabaseClient = initSupabaseClient;
+window.getClient = getClient;
+
 initSupabaseClient();
 
 /* =========================================================
@@ -58,7 +105,8 @@ const fmt = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 const PLACEHOLDER = 'https://placehold.co/300x300/e0f2fe/0284c7?text=No+Image';
 
 function esc(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function titleCase(s) { return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
@@ -74,7 +122,9 @@ const cartSubtotal = () => cartItems().reduce((s, i) => s + i.price * i.qty, 0);
 const cartQtyTotal = () => Object.values(cart).reduce((s, q) => s + q, 0);
 
 function toast(msg) {
-  const t = $('toast'); t.textContent = msg;
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = msg;
   t.classList.remove('hide');
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.add('hide'), 2200);
@@ -90,20 +140,31 @@ function openExternal(url) {
 }
 
 /* =========================================================
-   LOAD PRODUK
+   LOAD PRODUK (dengan fallback)
    ========================================================= */
 async function loadProducts(showToast = false) {
-  $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500"><div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div><p class="text-sm">Memuat...</p></div>`;
+  $('products').innerHTML = `
+    <div class="col-span-full text-center py-16 text-sky-500">
+      <div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div>
+      <p class="text-sm">Memuat...</p>
+    </div>`;
 
   let client;
   try { client = getClient(); }
   catch (err) {
-    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500">
-      <div class="text-5xl mb-3">⚠️</div>
-      <p class="text-sm font-semibold">Supabase tidak terhubung</p>
-      <p class="text-xs mt-1">${esc(err.message)}</p>
-      <p class="text-[10px] mt-2 text-sky-600">💡 Cek config.js dan koneksi internet</p>
-    </div>`;
+    $('products').innerHTML = `
+      <div class="col-span-full text-center py-16 text-rose-500">
+        <div class="text-5xl mb-3">⚠️</div>
+        <p class="text-sm font-semibold">Supabase tidak terhubung</p>
+        <p class="text-xs mt-1">${esc(err.message)}</p>
+        <div class="text-[10px] mt-3 text-sky-600 text-left max-w-md mx-auto">
+          <p class="font-bold mb-1">💡 Cara perbaiki:</p>
+          <p>1. Buka Supabase Dashboard → Settings → API</p>
+          <p>2. Copy <b>Project URL</b> + <b>anon key</b></p>
+          <p>3. Paste di <code>config.js</code></p>
+          <p>4. Hard reload (Ctrl+Shift+R)</p>
+        </div>
+      </div>`;
     return;
   }
 
@@ -119,18 +180,22 @@ async function loadProducts(showToast = false) {
   if (error && /column.*does not exist/i.test(error.message || '')) {
     console.warn('Kolom stok belum ada, fallback basic');
     const r2 = await client.from('products').select(BASIC).order('created_at', { ascending: false });
-    data = (r2.data || []).map(p => ({ ...p, stock_qty: 0, low_stock_threshold: 5, base_unit: 'pcs', track_stock: false, has_batch: false }));
+    data = (r2.data || []).map(p => ({
+      ...p, stock_qty: 0, low_stock_threshold: 5,
+      base_unit: 'pcs', track_stock: false, has_batch: false
+    }));
     error = r2.error;
   }
 
   if (error) {
     console.error('loadProducts:', error);
-    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500">
-      <div class="text-5xl mb-3">⚠️</div>
-      <p class="text-sm font-semibold">Gagal memuat produk</p>
-      <p class="text-xs mt-1">${esc(error.message)}</p>
-      <button onclick="loadProducts()" class="btn-secondary mt-3" style="flex:none;padding:8px 20px">Coba lagi</button>
-    </div>`;
+    $('products').innerHTML = `
+      <div class="col-span-full text-center py-16 text-rose-500">
+        <div class="text-5xl mb-3">⚠️</div>
+        <p class="text-sm font-semibold">Gagal memuat produk</p>
+        <p class="text-xs mt-1">${esc(error.message)}</p>
+        <button onclick="loadProducts()" class="btn-secondary mt-3" style="flex:none;padding:8px 20px">Coba lagi</button>
+      </div>`;
     return;
   }
 
@@ -141,32 +206,51 @@ async function loadProducts(showToast = false) {
 }
 
 /* =========================================================
-   RENDER
+   RENDER KATEGORI
    ========================================================= */
 function renderCategories() {
   const cats = ['Semua', ...new Set(products.map(p => p.category).filter(Boolean))];
   $('categories').innerHTML = cats.map(c => {
     const active = activeCat === c;
-    const style = active ? 'background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:1px solid transparent' : '';
-    return `<button onclick="setCat('${esc(c).replace(/'/g, "\\'")}')" class="whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition glass text-sky-700 hover:bg-white/70" style="${style}">${esc(c)}</button>`;
+    const style = active
+      ? 'background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:1px solid transparent'
+      : '';
+    return `<button onclick="setCat('${esc(c).replace(/'/g, "\\'")}')"
+      class="whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition glass text-sky-700 hover:bg-white/70"
+      style="${style}">${esc(c)}</button>`;
   }).join('');
 }
 function setCat(c) { activeCat = c; renderCategories(); renderProducts(); }
 
+/* =========================================================
+   RENDER PRODUK
+   ========================================================= */
 function renderProducts() {
-  const list = products.filter(p => (activeCat === 'Semua' || p.category === activeCat) && (p.name || '').toLowerCase().includes(query.toLowerCase()));
+  const list = products.filter(p =>
+    (activeCat === 'Semua' || p.category === activeCat) &&
+    (p.name || '').toLowerCase().includes(query.toLowerCase())
+  );
   $('productCount').textContent = `(${list.length})`;
+
   if (!list.length) {
-    $('products').innerHTML = `<div class="col-span-full text-center py-16 text-sky-500"><div class="text-5xl mb-3">📦</div><p class="text-sm">Belum ada produk</p></div>`;
+    $('products').innerHTML = `
+      <div class="col-span-full text-center py-16 text-sky-500">
+        <div class="text-5xl mb-3">📦</div>
+        <p class="text-sm">Belum ada produk</p>
+        <p class="text-xs mt-1">Tambahkan lewat panel admin ⚙️</p>
+      </div>`;
     return;
   }
+
   $('products').innerHTML = list.map(p => {
     const qty = cart[p.id] || 0;
     const stock = Number(p.stock_qty ?? 0);
     const isTracked = p.track_stock === true;
     const isOut = isTracked && stock <= 0;
     const isLow = isTracked && stock > 0 && stock <= (Number(p.low_stock_threshold) || 5);
-    const badge = isOut ? '<span class="product-out-badge">HABIS</span>' : isLow ? `<span class="product-low-badge">SISA ${stock}</span>` : '';
+    const badge = isOut
+      ? '<span class="product-out-badge">HABIS</span>'
+      : isLow ? `<span class="product-low-badge">SISA ${stock}</span>` : '';
     return `<div class="product-card ${isOut ? 'is-out' : ''}">
       <button class="product-share" onclick="event.stopPropagation();openShareProduct(${p.id})">📤</button>
       ${badge}${imgTag(p.image_url, p.name, 'product-img')}
@@ -174,9 +258,11 @@ function renderProducts() {
       <p class="product-cat">${esc(p.category || 'Umum')}${isTracked ? ` • stok ${stock}` : ''}</p>
       <div class="product-row">
         <span class="product-price">${fmt(p.price)}</span>
-        ${isOut ? `<span style="font-size:10px;color:#dc2626;font-weight:700">Habis</span>`
-          : qty > 0 ? `<div class="qty-pill"><button onclick="dec(${p.id})" class="qty-btn">−</button><span class="qty-num">${qty}</span><button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button></div>`
-          : `<button onclick="add(${p.id})" class="qty-add">+</button>`}
+        ${isOut
+          ? `<span style="font-size:10px;color:#dc2626;font-weight:700">Habis</span>`
+          : qty > 0
+            ? `<div class="qty-pill"><button onclick="dec(${p.id})" class="qty-btn">−</button><span class="qty-num">${qty}</span><button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button></div>`
+            : `<button onclick="add(${p.id})" class="qty-add">+</button>`}
       </div>
     </div>`;
   }).join('');
@@ -195,73 +281,135 @@ function add(id) {
   saveCart(); refreshAll();
   toast(`✓ ${p.name}`);
 }
-function dec(id) { if (!cart[id]) return; cart[id]--; if (cart[id] <= 0) delete cart[id]; saveCart(); refreshAll(); }
+function dec(id) {
+  if (!cart[id]) return;
+  cart[id]--;
+  if (cart[id] <= 0) delete cart[id];
+  saveCart(); refreshAll();
+}
 function removeItem(id) { delete cart[id]; saveCart(); refreshAll(); }
 function refreshAll() { renderProducts(); renderCart(); updateBadges(); updateSummary(); }
 
 function updateBadges() {
   const qty = cartQtyTotal(); const total = cartSubtotal();
   const badge = $('cartCount');
-  if (qty > 0) { badge.textContent = qty; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
+  if (badge) {
+    if (qty > 0) { badge.textContent = qty; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
+  }
   const fc = $('floatCart');
   const drawerOpen = $('cartDrawer').classList.contains('open');
-  if (qty > 0 && !drawerOpen) { $('floatCount').textContent = `${qty} item`; $('floatTotal').textContent = fmt(total); fc.classList.remove('hidden'); }
-  else fc.classList.add('hidden');
+  if (qty > 0 && !drawerOpen) {
+    $('floatCount').textContent = `${qty} item`;
+    $('floatTotal').textContent = fmt(total);
+    fc.classList.remove('hidden');
+  } else {
+    fc.classList.add('hidden');
+  }
 }
 
 function renderCart() {
   const items = cartItems(); const box = $('cartItems');
   $('cartItemCount').textContent = `${cartQtyTotal()} produk`;
+
   if (!items.length) {
-    box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-sky-400 py-16"><div class="text-6xl mb-3">🛒</div><p class="font-semibold text-sky-600">Keranjang kosong</p></div>`;
+    box.innerHTML = `
+      <div class="h-full flex flex-col items-center justify-center text-sky-400 py-16">
+        <div class="text-6xl mb-3">🛒</div>
+        <p class="font-semibold text-sky-600">Keranjang kosong</p>
+      </div>`;
   } else {
-    box.innerHTML = items.map(i => `<div class="glass rounded-2xl p-3 flex items-center gap-3">
-      ${imgTag(i.image_url, i.name, '', 'width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0')}
-      <div class="flex-1 min-w-0"><p class="font-semibold text-sky-900 text-sm truncate">${esc(i.name)}</p><p class="text-xs text-sky-600">${fmt(i.price)}</p></div>
-      <div class="flex items-center gap-1.5"><button onclick="dec(${i.id})" class="qty-btn" style="width:28px;height:28px">−</button><span class="text-sm font-bold text-sky-900" style="width:20px;text-align:center">${i.qty}</span><button onclick="add(${i.id})" class="qty-btn" style="width:28px;height:28px;background:#0ea5e9;color:#fff">+</button></div>
-      <div class="text-right" style="width:80px"><p class="font-bold text-sky-900 text-sm">${fmt(i.price * i.qty)}</p><button onclick="removeItem(${i.id})" style="background:none;border:none;cursor:pointer;color:#f43f5e;font-size:10px">Hapus</button></div>
-    </div>`).join('');
+    box.innerHTML = items.map(i => `
+      <div class="glass rounded-2xl p-3 flex items-center gap-3">
+        ${imgTag(i.image_url, i.name, '', 'width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0')}
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-sky-900 text-sm truncate">${esc(i.name)}</p>
+          <p class="text-xs text-sky-600">${fmt(i.price)}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="dec(${i.id})" class="qty-btn" style="width:28px;height:28px">−</button>
+          <span class="text-sm font-bold text-sky-900" style="width:20px;text-align:center">${i.qty}</span>
+          <button onclick="add(${i.id})" class="qty-btn" style="width:28px;height:28px;background:#0ea5e9;color:#fff">+</button>
+        </div>
+        <div class="text-right" style="width:80px">
+          <p class="font-bold text-sky-900 text-sm">${fmt(i.price * i.qty)}</p>
+          <button onclick="removeItem(${i.id})" style="background:none;border:none;cursor:pointer;color:#f43f5e;font-size:10px">Hapus</button>
+        </div>
+      </div>`).join('');
   }
   $('cartSubtotal').textContent = fmt(cartSubtotal());
   $('cartShipping').textContent = items.length ? fmt(ONGKIR) : 'Rp 0';
   $('btnCheckout').disabled = !items.length;
 }
-function openCart() { $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.add('open'); $('floatCart').classList.add('hidden'); renderCart(); }
-function closeCart() { $('cartOverlay').classList.add('hidden'); $('cartDrawer').classList.remove('open'); updateBadges(); }
+
+function openCart() {
+  $('cartOverlay').classList.remove('hidden');
+  $('cartDrawer').classList.add('open');
+  $('floatCart').classList.add('hidden');
+  renderCart();
+}
+function closeCart() {
+  $('cartOverlay').classList.add('hidden');
+  $('cartDrawer').classList.remove('open');
+  updateBadges();
+}
 
 /* =========================================================
    CHECKOUT
    ========================================================= */
 function openCheckout() {
   if (!cartItems().length) return;
-  closeCart(); renderOrderSummary();
+  closeCart();
+  renderOrderSummary();
   const vSection = $('memberVoucherSection');
-  if (vSection) { if (window.memberToken) vSection.classList.remove('hidden'); else vSection.classList.add('hidden'); }
+  if (vSection) {
+    if (window.memberToken) vSection.classList.remove('hidden');
+    else vSection.classList.add('hidden');
+  }
   $('checkoutOverlay').classList.add('show');
   setTimeout(() => { const el = $('checkoutForm').elements.nama; if (el) el.focus(); }, 250);
 }
-function closeCheckout() { $('checkoutOverlay').classList.remove('show'); updateBadges(); }
+function closeCheckout() {
+  $('checkoutOverlay').classList.remove('show');
+  updateBadges();
+}
 
 function renderOrderSummary() {
   const items = cartItems(); const sub = cartSubtotal();
-  $('orderSummary').innerHTML = `<p class="font-semibold text-sky-800 mb-1.5">🧾 Ringkasan (${items.length} produk)</p>
-    ${items.map(i => `<div class="flex justify-between text-xs text-sky-700"><span class="truncate pr-2">${i.qty}× ${esc(i.name)}</span><span class="font-semibold text-sky-900 whitespace-nowrap">${fmt(i.price * i.qty)}</span></div>`).join('')}
-    <div class="border-t border-sky-200/60 mt-1.5 pt-1.5 flex justify-between font-bold text-sky-900"><span>Subtotal</span><span>${fmt(sub)}</span></div>`;
+  $('orderSummary').innerHTML = `
+    <p class="font-semibold text-sky-800 mb-1.5">🧾 Ringkasan (${items.length} produk)</p>
+    ${items.map(i => `
+      <div class="flex justify-between text-xs text-sky-700">
+        <span class="truncate pr-2">${i.qty}× ${esc(i.name)}</span>
+        <span class="font-semibold text-sky-900 whitespace-nowrap">${fmt(i.price * i.qty)}</span>
+      </div>`).join('')}
+    <div class="border-t border-sky-200/60 mt-1.5 pt-1.5 flex justify-between font-bold text-sky-900">
+      <span>Subtotal</span><span>${fmt(sub)}</span>
+    </div>`;
   updateSummary();
 }
 function updateSummary() {
   const sub = cartSubtotal();
   const metode = $('checkoutForm')?.elements?.metode?.value || 'Diantar';
   const ship = (metode === 'Diantar' && sub > 0) ? ONGKIR : 0;
-  if ($('sumSubtotal')) { $('sumSubtotal').textContent = fmt(sub); $('sumShipping').textContent = fmt(ship); $('sumTotal').textContent = fmt(sub + ship); }
+  if ($('sumSubtotal')) {
+    $('sumSubtotal').textContent = fmt(sub);
+    $('sumShipping').textContent = fmt(ship);
+    $('sumTotal').textContent = fmt(sub + ship);
+  }
 }
-document.addEventListener('change', e => { if (e.target && e.target.name === 'metode') updateSummary(); });
+document.addEventListener('change', e => {
+  if (e.target && e.target.name === 'metode') updateSummary();
+});
 
 function gatherOrder() {
   const form = $('checkoutForm');
   if (!form.reportValidity()) return null;
   const E = form.elements;
-  const items = cartItems().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, unit: i.base_unit || 'pcs' }));
+  const items = cartItems().map(i => ({
+    id: i.id, name: i.name, price: i.price,
+    qty: i.qty, unit: i.base_unit || 'pcs'
+  }));
   if (!items.length) { toast('Keranjang kosong'); return null; }
   const metode = E.metode.value;
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
@@ -270,9 +418,17 @@ function gatherOrder() {
   const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
   const id = 'INV' + ymd + '-' + String(now.getTime()).slice(-5);
   return {
-    id, date: now.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+    id,
+    date: now.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
     items, subtotal, shipping, total: subtotal + shipping,
-    customer: { name: E.nama.value.trim(), phone: E.hp.value.trim(), address: E.alamat.value.trim(), method: metode, payment: E.bayar.value, notes: E.catatan.value.trim() }
+    customer: {
+      name: E.nama.value.trim(),
+      phone: E.hp.value.trim(),
+      address: E.alamat.value.trim(),
+      method: metode,
+      payment: E.bayar.value,
+      notes: E.catatan.value.trim()
+    }
   };
 }
 
@@ -282,7 +438,9 @@ function buildWAMessage(o, memberInfo) {
   m += `*PELANGGAN*\nNama: ${o.customer.name}\nHP: ${o.customer.phone}\nAlamat: ${o.customer.address}\nMetode: ${o.customer.method}\nBayar: ${o.customer.payment}\n`;
   if (o.customer.notes) m += `Catatan: ${o.customer.notes}\n`;
   m += `\n*DETAIL*\n`;
-  o.items.forEach((it, i) => { m += `${i + 1}. ${it.name}\n   ${it.qty} × ${fmt(it.price)} = ${fmt(it.qty * it.price)}\n`; });
+  o.items.forEach((it, i) => {
+    m += `${i + 1}. ${it.name}\n   ${it.qty} × ${fmt(it.price)} = ${fmt(it.qty * it.price)}\n`;
+  });
   m += `\n━━━━━━━━━━━━━━━━━━━\nSubtotal: ${fmt(o.subtotal)}\n`;
   if (memberInfo && memberInfo.total_discount > 0) m += `Diskon: -${fmt(memberInfo.total_discount)}\n`;
   m += `Ongkir: ${fmt(o.shipping)}\n*TOTAL: ${fmt(o.total)}*\n`;
@@ -304,22 +462,31 @@ async function submitOrder(e) {
     if (window.memberToken && typeof submitOrderWithMember === 'function') {
       const voucherCode = document.getElementById('voucherCode')?.value?.trim() || null;
       const res = await submitOrderWithMember(order, voucherCode);
-      memberInfo = res.summary; order.total = res.order.total;
+      memberInfo = res.summary;
+      order.total = res.order.total;
       if (memberInfo.total_discount > 0) toast(`✓ Diskon -${fmt(memberInfo.total_discount)}`);
     } else {
-      await client.from('orders').insert({ id: order.id, customer: order.customer, items: order.items, total: order.total });
+      await client.from('orders').insert({
+        id: order.id, customer: order.customer,
+        items: order.items, total: order.total
+      });
     }
     lastOrder = { ...order, memberInfo };
     $('printArea').innerHTML = buildReceiptHTML(order, memberInfo);
     const url = `https://wa.me/${STORE.wa}?text=${encodeURIComponent(buildWAMessage(order, memberInfo))}`;
     const win = window.open(url, '_blank');
     if (!win) toast('⚠️ Popup diblokir');
-    closeCheckout(); showSuccess(order);
+    closeCheckout();
+    showSuccess(order);
     if (window.memberToken && typeof loadMemberDashboard === 'function') setTimeout(() => loadMemberDashboard(), 500);
     if (typeof loadStockProducts === 'function' && adminPassword) setTimeout(() => loadStockProducts(), 800);
   } catch (err) {
-    console.error(err); toast('❌ ' + (err.message || 'Gagal'));
-  } finally { btn.disabled = false; btn.textContent = orig; }
+    console.error(err);
+    toast('❌ ' + (err.message || 'Gagal'));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
 }
 
 function printOnly() {
@@ -334,7 +501,9 @@ function printOnly() {
 function buildReceiptHTML(o, memberInfo) {
   const line = `<div class="rc-line"></div>`;
   const row = (l, r, style = '') => `<div class="rc-row" style="${style}"><span>${l}</span><span>${r}</span></div>`;
-  const itemsHtml = o.items.map(it => `<div style="margin-top:3px">${esc(it.name)}</div>${row(`&nbsp;&nbsp;${it.qty} x ${fmt(it.price)}`, fmt(it.qty * it.price))}`).join('');
+  const itemsHtml = o.items.map(it =>
+    `<div style="margin-top:3px">${esc(it.name)}</div>${row(`&nbsp;&nbsp;${it.qty} x ${fmt(it.price)}`, fmt(it.qty * it.price))}`
+  ).join('');
   return `
     <div style="text-align:center;font-weight:bold;font-size:13px">${esc(STORE.name)}</div>
     <div style="text-align:center;font-size:9.5px">${esc(STORE.address)}</div>
@@ -353,9 +522,22 @@ function buildReceiptHTML(o, memberInfo) {
     <div style="height:8mm"></div>`;
 }
 
-function showSuccess(order) { $('successId').textContent = order.id; $('successTotal').textContent = fmt(order.total); $('successOverlay').classList.add('show'); }
-function printReceipt() { if (!lastOrder) return; $('printArea').innerHTML = buildReceiptHTML(lastOrder, lastOrder.memberInfo); setTimeout(() => window.print(), 150); }
-function finishOrder() { $('successOverlay').classList.remove('show'); cart = {}; saveCart(); lastOrder = null; $('checkoutForm').reset(); refreshAll(); toast('Terima kasih! 🙏'); }
+function showSuccess(order) {
+  $('successId').textContent = order.id;
+  $('successTotal').textContent = fmt(order.total);
+  $('successOverlay').classList.add('show');
+}
+function printReceipt() {
+  if (!lastOrder) return;
+  $('printArea').innerHTML = buildReceiptHTML(lastOrder, lastOrder.memberInfo);
+  setTimeout(() => window.print(), 150);
+}
+function finishOrder() {
+  $('successOverlay').classList.remove('show');
+  cart = {}; saveCart(); lastOrder = null;
+  $('checkoutForm').reset(); refreshAll();
+  toast('Terima kasih! 🙏');
+}
 
 /* =========================================================
    SHARE
@@ -379,7 +561,7 @@ function openShareProduct(id) {
 }
 function openSharePromo() {
   const url = getPromoShareUrl();
-  currentShareData = { title: STORE.name, text: `${STORE.name}`, fullText: buildPromoShareText(), url };
+  currentShareData = { title: STORE.name, text: STORE.name, fullText: buildPromoShareText(), url };
   $('shareTitle').textContent = 'Bagikan Toko';
   $('shareSubtitle').textContent = 'Ajak teman';
   $('sharePreview').innerHTML = `<div class="logo-badge" style="width:64px;height:64px;font-size:28px">🏪</div><div class="share-preview-info"><p class="share-preview-name">${esc(STORE.name)}</p><p class="share-preview-price">${products.length} produk</p><p class="share-preview-store">📍 ${esc(STORE.city)}</p></div>`;
@@ -391,13 +573,24 @@ function shareWhatsApp() { if (currentShareData) openExternal(`https://wa.me/?te
 function shareFacebook() { if (currentShareData) openExternal(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentShareData.url)}`); }
 function shareTwitter() { if (currentShareData) openExternal(`https://twitter.com/intent/tweet?text=${encodeURIComponent(currentShareData.text)}&url=${encodeURIComponent(currentShareData.url)}`); }
 function shareTelegram() { if (currentShareData) openExternal(`https://t.me/share/url?url=${encodeURIComponent(currentShareData.url)}&text=${encodeURIComponent(currentShareData.text)}`); }
-async function nativeShare() { if (!currentShareData) return; if (!navigator.share) return toast('Browser tidak mendukung'); try { await navigator.share({ title: currentShareData.title, text: currentShareData.fullText, url: currentShareData.url }); } catch (e) {} }
-async function copyShareLink() { if (!currentShareData) return; try { await navigator.clipboard.writeText(currentShareData.url); toast('✓ Disalin'); } catch { toast('Gagal'); } }
+async function nativeShare() {
+  if (!currentShareData) return;
+  if (!navigator.share) return toast('Browser tidak mendukung');
+  try { await navigator.share({ title: currentShareData.title, text: currentShareData.fullText, url: currentShareData.url }); } catch (e) {}
+}
+async function copyShareLink() {
+  if (!currentShareData) return;
+  try { await navigator.clipboard.writeText(currentShareData.url); toast('✓ Disalin'); } catch { toast('Gagal'); }
+}
 
 function handleDeepLink() {
   const params = new URLSearchParams(location.search);
   const productId = params.get('produk');
-  if (productId) { const p = products.find(x => String(x.id) === String(productId)); if (p) setTimeout(() => openShareProduct(productId), 350); return; }
+  if (productId) {
+    const p = products.find(x => String(x.id) === String(productId));
+    if (p) setTimeout(() => openShareProduct(productId), 350);
+    return;
+  }
   if (params.get('promo') === '1') setTimeout(() => openSharePromo(), 350);
 }
 
@@ -406,23 +599,33 @@ function handleDeepLink() {
    ========================================================= */
 function openAdmin() {
   $('adminOverlay').classList.add('show');
-  if (adminPassword) { $('adminLogin').classList.add('hidden'); $('adminForm').classList.remove('hidden'); adminTab('add'); }
-  else { $('adminLogin').classList.remove('hidden'); $('adminForm').classList.add('hidden'); setTimeout(() => $('adminPw').focus(), 200); }
+  if (adminPassword) {
+    $('adminLogin').classList.add('hidden');
+    $('adminForm').classList.remove('hidden');
+    adminTab('add');
+  } else {
+    $('adminLogin').classList.remove('hidden');
+    $('adminForm').classList.add('hidden');
+    setTimeout(() => $('adminPw').focus(), 200);
+  }
   $('adminStatus').textContent = '';
 }
 function closeAdmin() { $('adminOverlay').classList.remove('show'); }
 function loginAdmin() {
   const pw = $('adminPw').value.trim();
   if (!pw) return toast('Password wajib');
-  adminPassword = pw; sessionStorage.setItem('admin_pw', pw);
+  adminPassword = pw;
+  sessionStorage.setItem('admin_pw', pw);
   $('adminPw').value = '';
   $('adminLogin').classList.add('hidden');
   $('adminForm').classList.remove('hidden');
-  adminTab('add'); toast('Login ✓');
+  adminTab('add');
+  toast('Login ✓');
   if (typeof loadPosSettings === 'function') loadPosSettings();
 }
 function logoutAdmin() {
-  adminPassword = null; sessionStorage.removeItem('admin_pw');
+  adminPassword = null;
+  sessionStorage.removeItem('admin_pw');
   $('adminLogin').classList.remove('hidden');
   $('adminForm').classList.add('hidden');
   toast('Logout');
@@ -430,7 +633,8 @@ function logoutAdmin() {
 
 function adminTab(tab) {
   ['add', 'list', 'orders', 'members', 'pos', 'analytics', 'stock', 'settings'].forEach(t => {
-    const pane = $('pane-' + t); const btn = $('tab-' + t);
+    const pane = $('pane-' + t);
+    const btn = $('tab-' + t);
     if (pane) pane.classList.toggle('hidden', t !== tab);
     if (btn) btn.classList.toggle('active', t === tab);
   });
@@ -453,10 +657,20 @@ function previewImage(e) {
   if (!file.type.startsWith('image/')) { toast('File harus gambar'); e.target.value = ''; return; }
   if (file.size > MAX_IMAGE_MB * 1024 * 1024) { toast(`Maks ${MAX_IMAGE_MB}MB`); e.target.value = ''; return; }
   const reader = new FileReader();
-  reader.onload = ev => { img.src = ev.target.result; preview.classList.remove('hidden'); placeholder.classList.add('hidden'); };
+  reader.onload = ev => {
+    img.src = ev.target.result;
+    preview.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+  };
   reader.readAsDataURL(file);
 }
-function clearImage(e) { e.preventDefault(); e.stopPropagation(); $('newImage').value = ''; $('imagePreview').classList.add('hidden'); $('uploadPlaceholder').classList.remove('hidden'); $('imagePreviewImg').src = ''; }
+function clearImage(e) {
+  e.preventDefault(); e.stopPropagation();
+  $('newImage').value = '';
+  $('imagePreview').classList.add('hidden');
+  $('uploadPlaceholder').classList.remove('hidden');
+  $('imagePreviewImg').src = '';
+}
 
 async function addProduct() {
   const name = $('newName').value.trim();
@@ -471,8 +685,10 @@ async function addProduct() {
   try {
     const client = getClient();
     const fd = new FormData();
-    fd.append('name', name); fd.append('price', String(price));
-    fd.append('category', category); fd.append('adminPassword', adminPassword);
+    fd.append('name', name);
+    fd.append('price', String(price));
+    fd.append('category', category);
+    fd.append('adminPassword', adminPassword);
     fd.append('image', file);
     fd.append('stock_qty', String(Number($('newStock')?.value) || 0));
     fd.append('low_stock_threshold', String(Number($('newLowStock')?.value) || 5));
@@ -487,8 +703,10 @@ async function addProduct() {
     const { data, error } = await client.functions.invoke(EDGE_FN_ADD_PRODUCT, { body: fd });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
+
     status.textContent = '✅ Ditambahkan!';
-    ['newName','newPrice','newCategory','newSku','newCost','newWholesale','newWholesaleMin'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+    ['newName','newPrice','newCategory','newSku','newCost','newWholesale','newWholesaleMin']
+      .forEach(id => { const el = $(id); if (el) el.value = ''; });
     if ($('newStock')) $('newStock').value = '0';
     if ($('newLowStock')) $('newLowStock').value = '5';
     if ($('newBaseUnit')) $('newBaseUnit').value = 'pcs';
@@ -498,22 +716,33 @@ async function addProduct() {
     $('imagePreview').classList.add('hidden');
     $('uploadPlaceholder').classList.remove('hidden');
     $('imagePreviewImg').src = '';
-    await loadProducts(); renderAdminProducts();
+
+    await loadProducts();
+    renderAdminProducts();
     if (typeof loadStockProducts === 'function') loadStockProducts();
     toast('✓ Produk ditambahkan');
   } catch (err) {
-    console.error(err); status.textContent = '❌ ' + (err.message || 'Gagal'); toast('Gagal');
+    console.error(err);
+    status.textContent = '❌ ' + (err.message || 'Gagal');
+    toast('Gagal');
   } finally { btn.disabled = false; }
 }
 
 function renderAdminProducts() {
   const box = $('adminProducts');
-  if (!products.length) { box.innerHTML = '<p class="text-center text-sky-500 py-8 text-sm">Belum ada produk</p>'; return; }
-  box.innerHTML = products.map(p => `<div class="glass rounded-xl p-2 flex items-center gap-2">
-    ${imgTag(p.image_url, p.name, '', 'width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0')}
-    <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-sky-900 truncate">${esc(p.name)}</p><p class="text-xs text-sky-600">${fmt(p.price)} • ${esc(p.category || 'Umum')}</p></div>
-    <button onclick="deleteProduct(${p.id})" style="background:#f43f5e;border:none;cursor:pointer;color:#fff;padding:4px 8px;border-radius:8px;font-size:12px">🗑</button>
-  </div>`).join('');
+  if (!products.length) {
+    box.innerHTML = '<p class="text-center text-sky-500 py-8 text-sm">Belum ada produk</p>';
+    return;
+  }
+  box.innerHTML = products.map(p => `
+    <div class="glass rounded-xl p-2 flex items-center gap-2">
+      ${imgTag(p.image_url, p.name, '', 'width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0')}
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-semibold text-sky-900 truncate">${esc(p.name)}</p>
+        <p class="text-xs text-sky-600">${fmt(p.price)} • ${esc(p.category || 'Umum')}</p>
+      </div>
+      <button onclick="deleteProduct(${p.id})" style="background:#f43f5e;border:none;cursor:pointer;color:#fff;padding:4px 8px;border-radius:8px;font-size:12px">🗑</button>
+    </div>`).join('');
 }
 
 async function deleteProduct(id) {
@@ -521,11 +750,14 @@ async function deleteProduct(id) {
   if (!adminPassword) return toast('Login dulu');
   try {
     const client = getClient();
-    const { data, error } = await client.functions.invoke(EDGE_FN_DELETE_PRODUCT, { body: { id, adminPassword } });
+    const { data, error } = await client.functions.invoke(EDGE_FN_DELETE_PRODUCT, {
+      body: { id, adminPassword }
+    });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     toast('Dihapus');
-    await loadProducts(); renderAdminProducts();
+    await loadProducts();
+    renderAdminProducts();
     if (typeof loadStockProducts === 'function') loadStockProducts();
   } catch (err) { toast('Gagal: ' + err.message); }
 }
@@ -536,17 +768,31 @@ async function loadOrders() {
   box.innerHTML = '<p class="text-center text-sky-500 py-4 text-sm">Memuat...</p>';
   try {
     const client = getClient();
-    const { data, error } = await client.functions.invoke(EDGE_FN_LIST_ORDERS, { body: { adminPassword } });
+    const { data, error } = await client.functions.invoke(EDGE_FN_LIST_ORDERS, {
+      body: { adminPassword }
+    });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     const orders = data?.orders || [];
-    if (!orders.length) { box.innerHTML = '<p class="text-center text-sky-500 py-8 text-sm">Belum ada</p>'; return; }
-    box.innerHTML = orders.map(o => `<div class="glass rounded-xl p-3">
-      <div class="flex justify-between items-start mb-1"><div><p class="text-xs font-bold text-sky-900">${esc(o.id)}</p><p class="text-[10px] text-sky-600">${new Date(o.created_at).toLocaleString('id-ID')}</p></div><span class="text-xs font-bold text-sky-900">${fmt(o.total)}</span></div>
-      <p class="text-xs text-sky-800 truncate">${esc(o.customer?.name || '-')}</p>
-      <p class="text-[11px] text-sky-600 truncate">${esc(o.customer?.phone || '-')} • ${esc(o.customer?.method || '-')}</p>
-    </div>`).join('');
-  } catch (err) { box.innerHTML = `<p class="text-center text-rose-500 py-4 text-sm">Gagal: ${esc(err.message)}</p>`; }
+    if (!orders.length) {
+      box.innerHTML = '<p class="text-center text-sky-500 py-8 text-sm">Belum ada</p>';
+      return;
+    }
+    box.innerHTML = orders.map(o => `
+      <div class="glass rounded-xl p-3">
+        <div class="flex justify-between items-start mb-1">
+          <div>
+            <p class="text-xs font-bold text-sky-900">${esc(o.id)}</p>
+            <p class="text-[10px] text-sky-600">${new Date(o.created_at).toLocaleString('id-ID')}</p>
+          </div>
+          <span class="text-xs font-bold text-sky-900">${fmt(o.total)}</span>
+        </div>
+        <p class="text-xs text-sky-800 truncate">${esc(o.customer?.name || '-')}</p>
+        <p class="text-[11px] text-sky-600 truncate">${esc(o.customer?.phone || '-')} • ${esc(o.customer?.method || '-')}</p>
+      </div>`).join('');
+  } catch (err) {
+    box.innerHTML = `<p class="text-center text-rose-500 py-4 text-sm">Gagal: ${esc(err.message)}</p>`;
+  }
 }
 
 /* =========================================================
@@ -555,22 +801,38 @@ async function loadOrders() {
 async function handleRefresh() {
   const btn = $('btnRefreshProducts');
   if (!btn || btn.disabled) return;
-  btn.disabled = true; btn.classList.add('is-loading');
-  try { await loadProducts(true); } finally { btn.classList.remove('is-loading'); btn.disabled = false; }
+  btn.disabled = true;
+  btn.classList.add('is-loading');
+  try { await loadProducts(true); }
+  finally { btn.classList.remove('is-loading'); btn.disabled = false; }
 }
 function updateClearBtnVisibility() {
-  const btn = $('btnClearSearch'); if (!btn) return;
-  if (query.trim()) btn.classList.remove('is-hidden'); else btn.classList.add('is-hidden');
+  const btn = $('btnClearSearch');
+  if (!btn) return;
+  if (query.trim()) btn.classList.remove('is-hidden');
+  else btn.classList.add('is-hidden');
 }
 
+/* =========================================================
+   SEARCH
+   ========================================================= */
 function initSearch() {
-  $('search').addEventListener('input', e => { query = e.target.value; updateClearBtnVisibility(); renderProducts(); });
+  $('search').addEventListener('input', e => {
+    query = e.target.value;
+    updateClearBtnVisibility();
+    renderProducts();
+  });
   updateClearBtnVisibility();
 }
 function clearSearch() {
-  $('search').value = ''; query = ''; activeCat = 'Semua';
-  updateClearBtnVisibility(); renderCategories(); renderProducts();
-  const input = $('search'); input.focus();
+  $('search').value = '';
+  query = '';
+  activeCat = 'Semua';
+  updateClearBtnVisibility();
+  renderCategories();
+  renderProducts();
+  const input = $('search');
+  input.focus();
   input.classList.add('search-focus-anim');
   setTimeout(() => input.classList.remove('search-focus-anim'), 400);
 }
@@ -581,7 +843,9 @@ function clearSearch() {
 async function loadPosSettings() {
   try {
     const client = getClient();
-    const { data, error } = await client.functions.invoke(EDGE_FN_POS_OFFLINE, { body: { action: 'get-status' } });
+    const { data, error } = await client.functions.invoke(EDGE_FN_POS_OFFLINE, {
+      body: { action: 'get-status' }
+    });
     if (error) throw error;
     posOfflineConfig = data || { enabled: false };
     renderPosSettings();
@@ -591,13 +855,16 @@ async function loadPosSettings() {
   }
 }
 function renderPosSettings() {
-  const el = $('posSettingsStatus'); if (!el) return;
+  const el = $('posSettingsStatus');
+  if (!el) return;
   if (posOfflineConfig.enabled) {
     el.innerHTML = `✅ <b>POS Offline AKTIF</b><br><small>Device: ${esc(posOfflineConfig.device_id || '-')}</small>`;
-    el.style.background = '#dcfce7'; el.style.color = '#15803d';
+    el.style.background = '#dcfce7';
+    el.style.color = '#15803d';
   } else {
     el.innerHTML = `⛔ <b>POS Offline NONAKTIF</b>`;
-    el.style.background = '#fee2e2'; el.style.color = '#991b1b';
+    el.style.background = '#fee2e2';
+    el.style.color = '#991b1b';
   }
 }
 async function togglePosOffline() {
@@ -614,7 +881,9 @@ async function togglePosOffline() {
     posOfflineConfig = { enabled: data.enabled, device_id: data.device_id };
     renderPosSettings();
     toast(wantEnabled ? '✓ Diaktifkan' : '✓ Dinonaktifkan');
-    if (wantEnabled) setTimeout(() => { if (confirm('Buka POS sekarang?')) window.open('pos-offline.html', '_blank'); }, 500);
+    if (wantEnabled) setTimeout(() => {
+      if (confirm('Buka POS sekarang?')) window.open('pos-offline.html', '_blank');
+    }, 500);
   } catch (err) { toast('❌ ' + err.message); }
 }
 
