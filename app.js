@@ -62,25 +62,57 @@ async function loadProducts(showToast = false) {
     <div class="text-5xl mb-3" style="animation:pulse 1.5s infinite">🛒</div>
     <p class="text-sm">Memuat produk...</p>
   </div>`;
-  const { data, error } = await supabaseClient.from('products')
-    .select('id, name, price, category, image_url, created_at, stock_qty, low_stock_threshold, base_unit, sku, wholesale_price, wholesale_min_qty, track_stock, has_batch')
-    .order('created_at', { ascending: false });
+
+  const FULL_COLS = 'id, name, price, category, image_url, created_at, stock_qty, low_stock_threshold, base_unit, sku, wholesale_price, wholesale_min_qty, track_stock, has_batch';
+  const BASIC_COLS = 'id, name, price, category, image_url, created_at';
+
+  let data = null, error = null;
+  try {
+    const r = await supabaseClient.from('products')
+      .select(FULL_COLS)
+      .order('created_at', { ascending: false });
+    data = r.data; error = r.error;
+  } catch (e) {
+    error = e;
+  }
+
+  // Fallback: kolom stok belum ada → pakai select basic
+  if (error && /column.*does not exist/i.test(error.message || '')) {
+    console.warn('⚠️ Kolom stok belum ada, fallback ke select basic. Jalankan ALL-IN-ONE-SETUP.sql.');
+    toast('⚠️ Kolom stok belum ada — jalankan ALL-IN-ONE-SETUP.sql');
+    const r2 = await supabaseClient.from('products')
+      .select(BASIC_COLS)
+      .order('created_at', { ascending: false });
+    data = r2.data; error = r2.error;
+    if (!error && data) {
+      data = data.map(p => ({
+        ...p,
+        stock_qty: 0,
+        low_stock_threshold: 5,
+        base_unit: 'pcs',
+        track_stock: false,
+        has_batch: false
+      }));
+    }
+  }
+
   if (error) {
     console.error('loadProducts:', error);
     $('products').innerHTML = `<div class="col-span-full text-center py-16 text-rose-500">
       <div class="text-5xl mb-3">⚠️</div>
       <p class="text-sm font-semibold">Gagal memuat produk</p>
       <p class="text-xs mt-1">${esc(error.message)}</p>
+      <p class="text-[10px] mt-2 text-sky-600">💡 Jika error "column stock_qty does not exist", jalankan <b>ALL-IN-ONE-SETUP.sql</b> di SQL Editor Supabase.</p>
       <button onclick="loadProducts()" class="btn-secondary mt-3" style="flex:none;padding:8px 20px">Coba lagi</button>
     </div>`;
     return;
   }
+
   products = (data || []).map(p => ({ ...p, price: Number(p.price) }));
   renderCategories();
   refreshAll();
   if (showToast) toast(`✓ ${products.length} produk dimuat`);
 }
-
 /* =========================================================
    RENDER KATEGORI & PRODUK
    ========================================================= */
