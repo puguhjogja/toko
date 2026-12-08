@@ -35,7 +35,7 @@
     </div>
     <div class="flex items-center gap-2">
       <button onclick="openSharePromo()" title="Bagikan Toko" class="icon-btn">📢</button>
-      <button onclick="openMember()" id="memberBtn" title="Login Member" class="icon-btn">👤</button>
+      <button id="memberBtn" title="Login Member" class="icon-btn">👤</button>
       <button onclick="openAdmin()" title="Panel Admin" class="icon-btn">⚙️</button>
       <button onclick="openCart()" class="icon-btn relative">
         🛒
@@ -50,7 +50,13 @@
   <div class="glass rounded-2xl p-2 flex items-center gap-2">
     <span class="pl-2 text-sky-500">🔍</span>
     <input id="search" type="text" placeholder="Cari produk di toko..." class="search-input" autocomplete="off">
-    <button onclick="clearSearch()" class="text-xs text-sky-600 px-3 py-1 rounded-lg hover:bg-white/50">Reset</button>
+    <button onclick="clearSearch()" id="btnClearSearch" class="btn-clear-search is-hidden" title="Reset pencarian" aria-label="Reset pencarian">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+      <span>Reset</span>
+    </button>
   </div>
   <div id="categories" class="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-1"></div>
 </div>
@@ -59,7 +65,16 @@
 <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 pb-40">
   <div class="flex items-center justify-between mb-3 px-1">
     <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
-    <button onclick="loadProducts(true)" class="text-xs text-sky-600 hover:underline">↻ Refresh</button>
+    <button onclick="handleRefresh()" id="btnRefreshProducts" class="btn-refresh" title="Muat ulang produk" aria-label="Muat ulang produk">
+      <span class="btn-refresh-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+      </span>
+      <span class="btn-refresh-text">Refresh</span>
+    </button>
   </div>
   <div id="products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 </main>
@@ -402,5 +417,24 @@
 <script src="app.js"></script>
 <script src="member.js"></script>
 <script src="admin-member.js"></script>
+
+<!-- ============ DIAGNOSTIK MEMBER BTN ============ -->
+<script>
+window.addEventListener('error', e => {
+  console.error('[GLOBAL ERROR]', e.message, '|', e.filename, ':', e.lineno);
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('memberBtn');
+  if (!btn) return console.error('[DIAG] #memberBtn TIDAK ADA');
+  btn.addEventListener('click', e => {
+    e.preventDefault();
+    if (typeof window.openMember !== 'function') {
+      return alert('❌ Fungsi openMember tidak ditemukan.\nCoba hard reload (Ctrl+Shift+R).');
+    }
+    window.openMember();
+  });
+  console.log('[DIAG] openMember:', typeof window.openMember);
+});
+</script>
 </body>
 </html>
