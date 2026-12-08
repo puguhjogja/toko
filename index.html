@@ -21,7 +21,6 @@
   <div class="blob b3"></div>
 </div>
 
-<!-- ============ HEADER ============ -->
 <header class="header-wrap">
   <div class="glass header-bar">
     <div class="flex items-center gap-3">
@@ -45,7 +44,6 @@
   </div>
 </header>
 
-<!-- ============ SEARCH + CATEGORIES ============ -->
 <div class="max-w-6xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
   <div class="glass rounded-2xl p-2 flex items-center gap-2">
     <span class="pl-2 text-sky-500">🔍</span>
@@ -61,7 +59,6 @@
   <div id="categories" class="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-1"></div>
 </div>
 
-<!-- ============ PRODUCTS ============ -->
 <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 pb-40">
   <div class="flex items-center justify-between mb-3 px-1">
     <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
@@ -79,7 +76,6 @@
   <div id="products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 </main>
 
-<!-- ============ FLOAT CART ============ -->
 <div id="floatCart" class="float-cart hidden">
   <button onclick="openCart()" class="glass-strong w-full rounded-2xl p-3 flex items-center justify-between hover:scale-[1.02] active:scale-[0.99] transition shadow-xl">
     <div class="flex items-center gap-3">
@@ -93,7 +89,6 @@
   </button>
 </div>
 
-<!-- ============ CART DRAWER ============ -->
 <div id="cartOverlay" class="overlay-backdrop hidden" onclick="closeCart()"></div>
 <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
   <div class="glass-strong rounded-3xl h-full flex flex-col overflow-hidden">
@@ -117,7 +112,6 @@
   </div>
 </aside>
 
-<!-- ============ CHECKOUT MODAL ============ -->
 <div id="checkoutOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:500px">
     <div class="modal-header">
@@ -184,7 +178,6 @@
   </div>
 </div>
 
-<!-- ============ SHARE MODAL ============ -->
 <div id="shareOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
     <div class="modal-header">
@@ -209,7 +202,6 @@
   </div>
 </div>
 
-<!-- ============ MEMBER MODAL ============ -->
 <div id="memberOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:460px">
     <div class="modal-header">
@@ -279,7 +271,6 @@
   </div>
 </div>
 
-<!-- ============ ADMIN MODAL ============ -->
 <div id="adminOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:560px">
     <div class="modal-header">
@@ -305,7 +296,11 @@
           <button onclick="adminTab('members')" id="tab-members" class="admin-tab">👥 Member</button>
           <button onclick="adminTab('pos')" id="tab-pos" class="admin-tab">💰 POS</button>
           <button onclick="adminTab('analytics')" id="tab-analytics" class="admin-tab">📊 Laporan</button>
+          <button onclick="adminTab('stock')" id="tab-stock" class="admin-tab">📦 Stok</button>
+          <button onclick="adminTab('settings')" id="tab-settings" class="admin-tab">⚙️ Setelan</button>
         </div>
+
+        <div id="stockAlertBanner" class="hidden mb-3"></div>
 
         <div id="pane-add" class="space-y-3">
           <div>
@@ -337,6 +332,53 @@
               </div>
             </label>
           </div>
+          <details class="glass rounded-xl p-3">
+            <summary style="cursor:pointer;font-weight:600;color:#0369a1;font-size:12px">📦 Pengaturan Stok (opsional)</summary>
+            <div class="space-y-2 mt-2">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="form-label">Stok Awal</label>
+                  <input id="newStock" type="number" placeholder="0" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">Batas Min.</label>
+                  <input id="newLowStock" type="number" placeholder="5" value="5" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="form-label">Satuan Dasar</label>
+                  <input id="newBaseUnit" type="text" placeholder="pcs" value="pcs" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">SKU (opsional)</label>
+                  <input id="newSku" type="text" placeholder="BRG-001" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="form-label">HPP (opsional)</label>
+                  <input id="newCost" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">Harga Grosir</label>
+                  <input id="newWholesale" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+              </div>
+              <div>
+                <label class="form-label">Min. Qty Grosir</label>
+                <input id="newWholesaleMin" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-sky-700">
+                <input id="newHasBatch" type="checkbox">
+                <span>Aktifkan tracking batch & kedaluwarsa</span>
+              </label>
+              <label class="flex items-center gap-2 text-[11px] text-sky-700">
+                <input id="newTrackStock" type="checkbox" checked>
+                <span>Lacak stok produk ini</span>
+              </label>
+            </div>
+          </details>
           <button onclick="addProduct()" id="btnAddProduct" class="btn-primary-full">💾 Simpan Produk</button>
           <p id="adminStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
         </div>
@@ -370,14 +412,25 @@
             <input id="posPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-2 text-sm">
           </div>
           <div>
-            <label class="form-label">Total Belanja (Rp) *</label>
-            <input id="posTotal" type="number" placeholder="50000" class="glass-input w-full rounded-xl px-4 py-2 text-sm">
+            <label class="form-label">Cari Produk</label>
+            <input id="posSearch" type="text" placeholder="Ketik nama produk..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" oninput="renderPosProducts()">
+            <div id="posProductGrid" class="grid grid-cols-2 gap-1 mt-1 max-h-40 overflow-y-auto"></div>
           </div>
           <div>
-            <label class="form-label">Kode Voucher (opsional)</label>
-            <input id="posVoucher" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-4 py-2 text-sm uppercase">
+            <label class="form-label">Item di Kasir</label>
+            <div id="posCart" class="glass rounded-xl p-2 min-h-[60px]"></div>
           </div>
-          <button onclick="adminPosSubmit()" class="btn-primary-full">💰 Catat Transaksi</button>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="form-label">Total</label>
+              <input id="posTotal" readonly class="glass-input w-full rounded-xl px-3 py-2 text-sm font-bold" value="0">
+            </div>
+            <div>
+              <label class="form-label">Voucher (opsional)</label>
+              <input id="posVoucher" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-3 py-2 text-sm uppercase">
+            </div>
+          </div>
+          <button onclick="posSubmit()" class="btn-primary-full">💰 Catat Transaksi</button>
           <p id="posStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
         </div>
 
@@ -386,11 +439,47 @@
           <div id="adminAnalytics"></div>
         </div>
 
-        <!-- ============ MODERN LOGOUT ADMIN ============ -->
-        <div class="admin-logout-wrap">
-          <div class="admin-logout-divider">
-            <span>atau</span>
+        <div id="pane-stock" class="hidden">
+          <div class="flex gap-1 mb-2">
+            <input id="stockSearch" placeholder="Cari nama/SKU..." class="glass-input rounded-lg px-3 py-2 text-xs flex-1" oninput="renderStockProducts()">
+            <select id="stockFilter" class="glass-input rounded-lg px-2 py-2 text-xs" onchange="renderStockProducts()">
+              <option value="Semua">Semua</option>
+              <option value="low">Menipis</option>
+              <option value="out">Habis</option>
+              <option value="untracked">Tidak Dilacak</option>
+            </select>
+            <button onclick="loadStockProducts()" class="btn-secondary" style="flex:none;padding:8px">↻</button>
           </div>
+          <div id="stockProductList" class="space-y-2 max-h-96 overflow-y-auto pr-1 mb-3"></div>
+          <button onclick="loadStockAnalytics()" class="btn-secondary w-full mb-2">📊 Muat Analitik Stok</button>
+          <div id="stockAnalytics"></div>
+        </div>
+
+        <div id="pane-settings" class="hidden space-y-3">
+          <div id="posSettingsStatus" class="glass rounded-xl p-3 text-xs"></div>
+
+          <div class="glass rounded-xl p-3 space-y-2">
+            <p class="font-bold text-sky-900 text-sm">📱 POS Offline</p>
+            <p class="text-[11px] text-sky-600">Aktifkan halaman kasir offline (pos-offline.html) yang bisa bekerja tanpa internet dan mencetak struk 58mm.</p>
+            <button onclick="togglePosOffline()" class="btn-primary-full" style="padding:10px">
+              🔄 Aktifkan / Nonaktifkan POS
+            </button>
+            <button onclick="openPosOfflinePage()" class="btn-secondary" style="width:100%;padding:10px">
+              🖥️ Buka Halaman POS Offline
+            </button>
+          </div>
+
+          <div class="glass rounded-xl p-3 space-y-2">
+            <p class="font-bold text-sky-900 text-sm">🔐 PIN Kasir</p>
+            <p class="text-[11px] text-sky-600">PIN ini digunakan kasir untuk membuka halaman POS.</p>
+            <button onclick="setPosPin()" class="btn-primary-full" style="padding:10px">
+              🔑 Set / Ubah PIN Kasir
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-logout-wrap">
+          <div class="admin-logout-divider"><span>atau</span></div>
           <button onclick="logoutAdmin()" class="btn-logout-admin" title="Akhiri sesi admin">
             <span class="btn-logout-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -408,7 +497,6 @@
   </div>
 </div>
 
-<!-- ============ SUCCESS MODAL ============ -->
 <div id="successOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:380px">
     <div class="modal-body text-center">
@@ -433,8 +521,8 @@
 <script src="app.js"></script>
 <script src="member.js"></script>
 <script src="admin-member.js"></script>
+<script src="admin-stock.js"></script>
 
-<!-- ============ DIAGNOSTIK MEMBER BTN ============ -->
 <script>
 window.addEventListener('error', e => {
   console.error('[GLOBAL ERROR]', e.message, '|', e.filename, ':', e.lineno);
