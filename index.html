@@ -8,7 +8,6 @@
 <title>Toko Kelontong Berkah</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
-<!-- URUTAN WAJIB: CDN → config -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 </head>
@@ -201,6 +200,7 @@
           <button onclick="adminTab('analytics')" id="tab-analytics" class="admin-tab">📊 Laporan</button>
           <button onclick="adminTab('stock')" id="tab-stock" class="admin-tab">📦 Stok</button>
           <button onclick="adminTab('settings')" id="tab-settings" class="admin-tab">⚙️ Setelan</button>
+          <button onclick="adminTab('store')" id="tab-store" class="admin-tab">🏪 Toko</button>
         </div>
         <div id="stockAlertBanner" class="hidden mb-3"></div>
         <div id="pane-add" class="space-y-3">
@@ -287,6 +287,29 @@
             <button onclick="setPosPin()" class="btn-primary-full" style="padding:10px">🔑 Set / Ubah PIN Kasir</button>
           </div>
         </div>
+        <div id="pane-store" class="hidden space-y-3">
+          <div class="glass rounded-xl p-3 space-y-2">
+            <p class="font-bold text-sky-900 text-sm">🏪 Pengaturan Toko</p>
+            <p class="text-[11px] text-sky-600">Data ini muncul di header, struk WA, dan nota thermal. Perubahan langsung berlaku setelah disimpan.</p>
+          </div>
+          <div><label class="form-label">Nama Toko *</label><input id="setStoreName" type="text" placeholder="Nama toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+          <div><label class="form-label">Alamat *</label><textarea id="setStoreAddress" rows="2" placeholder="Alamat lengkap toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="form-label">Kota</label><input id="setStoreCity" type="text" placeholder="Kota" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="form-label">Telepon</label><input id="setStorePhone" type="tel" placeholder="08xxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+          </div>
+          <div>
+            <label class="form-label">No. WhatsApp Toko *</label>
+            <input id="setStoreWa" type="tel" placeholder="62812xxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            <p class="text-[10px] text-sky-500 mt-1">Format: <b>62xxx</b> (tanpa +, tanpa 0 depan). Nomor ini menerima order pelanggan.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="form-label">Ongkir (Rp)</label><input id="setStoreOngkir" type="number" placeholder="5000" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="form-label">Footer Struk</label><input id="setStoreFooter" type="text" placeholder="Terima kasih" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+          </div>
+          <button onclick="saveStoreSettings()" id="btnSaveStoreSettings" class="btn-primary-full">💾 Simpan Pengaturan</button>
+          <p id="storeSettingsStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
+        </div>
         <div class="admin-logout-wrap">
           <div class="admin-logout-divider"><span>atau</span></div>
           <button onclick="logoutAdmin()" class="btn-logout-admin">
@@ -338,7 +361,6 @@
 <div id="toast" class="toast hide"></div>
 <div id="printArea"></div>
 
-<!-- URUTAN SCRIPT WAJIB -->
 <script src="app.js"></script>
 <script src="member.js"></script>
 <script src="admin-member.js"></script>
