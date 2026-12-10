@@ -17,7 +17,7 @@
 // ⚠️ GANTI BARIS 1:
 // Format: https://xxxxx.supabase.co
 // Contoh: https://abcdefghijk.supabase.co
-const SUPABASE_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co';
+const SUPABASE_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co/rest/v1/';
 
 // ⚠️ GANTI BARIS 2:
 // Format: string panjang dimulai eyJhbGciOi...
