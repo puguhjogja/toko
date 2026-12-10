@@ -61,7 +61,8 @@ const POS_KEYS = {
   transactions: 'pos_transactions_v1',
   products: 'pos_products_v1',
   deviceId: 'pos_device_id',
-  pinHash: 'pos_pin_hash'
+  pinHash: 'pos_pin_hash',
+  storeCache: 'store_settings_cache'
 };
 
 const $p = id => document.getElementById(id);
@@ -107,6 +108,24 @@ function loadSettings() {
     storePhone: (typeof STORE !== 'undefined' && STORE.phone) || '',
     storeWA: (typeof STORE !== 'undefined' && STORE.wa) || ''
   });
+
+  // Sync dari cache store_settings (di-set oleh menu ⚙️ → 🏪 Toko)
+  try {
+    const cache = localStorage.getItem(POS_KEYS.storeCache);
+    if (cache) {
+      const c = JSON.parse(cache);
+      if (c.name) POS.settings.storeName = c.name;
+      if (c.address) POS.settings.storeAddress = c.address;
+      if (c.city) POS.settings.storeCity = c.city;
+      if (c.phone) POS.settings.storePhone = c.phone;
+      if (c.wa) POS.settings.storeWA = c.wa;
+      if (c.footerMsg) POS.settings.footerMsg = c.footerMsg;
+      console.log('[pos-offline] Store settings dari cache:', c.name);
+    }
+  } catch (e) {
+    console.warn('[pos-offline] Cache parse error:', e.message);
+  }
+
   POS.deviceId = localStorage.getItem(POS_KEYS.deviceId) || (() => {
     const id = 'dev_' + crypto.randomUUID().slice(0, 8);
     localStorage.setItem(POS_KEYS.deviceId, id);
