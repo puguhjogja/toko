@@ -28,7 +28,7 @@ function initSupabaseClient() {
   const url = getConfigValue('SUPABASE_URL');
   const key = getConfigValue('SUPABASE_ANON_KEY');
 
-  console.log('[Supabase] URL:', url ? url.substring(0, 40) : '(kosong)');
+  console.log('[Supabase] URL:', url || '(kosong)');
   console.log('[Supabase] Key:', key ? key.substring(0, 30) + '...' : '(kosong)');
 
   if (!url || !key) {
@@ -37,13 +37,22 @@ function initSupabaseClient() {
     return null;
   }
 
-  if (
+  const urlIsPlaceholder =
+    url === 'GANTI_DENGAN_PROJECT_URL' ||
     url.includes('xxxxx') ||
+    url === 'https://xxxxxxxxxxxxx.supabase.co';
+
+  const keyIsPlaceholder =
+    key === 'GANTI_DENGAN_ANON_KEY' ||
     key.includes('...') ||
-    key.startsWith('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
-  ) {
-    _supabaseInitError = 'config.js masih placeholder. Isi URL + anon key dari Dashboard → Settings → API.';
+    key === 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' ||
+    key.length < 100;
+
+  if (urlIsPlaceholder || keyIsPlaceholder) {
+    _supabaseInitError = 'config.js masih PLACEHOLDER. Isi SUPABASE_URL + SUPABASE_ANON_KEY dari Dashboard → Settings → API.';
     console.error('[Supabase] ❌', _supabaseInitError);
+    console.error('[Supabase] URL saat ini:', url);
+    console.error('[Supabase] Key saat ini:', key);
     return null;
   }
 
@@ -136,7 +145,7 @@ function openExternal(url) {
 }
 
 /* =========================================================
-   STORE SETTINGS — Load / Form / Save
+   STORE SETTINGS
    ========================================================= */
 async function loadStoreSettings() {
   try {
@@ -157,6 +166,15 @@ async function loadStoreSettings() {
       if (el) el.textContent = titleCase(STORE.name);
       console.log('[store-settings] Loaded:', STORE);
     }
+    // Cache ke localStorage untuk POS offline
+    localStorage.setItem('store_settings_cache', JSON.stringify({
+      name: STORE.name,
+      address: STORE.address,
+      city: STORE.city,
+      phone: STORE.phone,
+      wa: STORE.wa,
+      footerMsg: STORE.footerMsg
+    }));
   } catch (err) {
     console.warn('[store-settings] Gagal load, pakai config.js:', err.message);
   }
@@ -222,6 +240,7 @@ async function saveStoreSettings() {
     if (data?.error) throw new Error(data.error);
 
     await loadStoreSettings();
+    refreshAll(); // ← update ongkir di cart + header
 
     status.style.color = '#15803d';
     status.innerHTML = '✅ Pengaturan tersimpan!';
