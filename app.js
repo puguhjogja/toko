@@ -5,11 +5,9 @@ let supabaseClient = null;
 let _supabaseInitError = null;
 
 function getConfigValue(name) {
-  // Prioritas 1: window.X
   try {
     if (typeof window[name] !== 'undefined' && window[name]) return window[name];
   } catch (e) {}
-  // Prioritas 2: bare variable (const/let di global scope)
   try {
     const val = eval(name);
     if (typeof val !== 'undefined' && val) return val;
@@ -20,7 +18,6 @@ function getConfigValue(name) {
 function initSupabaseClient() {
   _supabaseInitError = null;
 
-  // 1. Cek CDN
   if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
     _supabaseInitError = 'CDN Supabase tidak ter-load. Cek koneksi atau matikan adblock.';
     console.error('[Supabase] ❌', _supabaseInitError);
@@ -28,7 +25,6 @@ function initSupabaseClient() {
   }
   console.log('[Supabase] ✓ CDN loaded');
 
-  // 2. Ambil config
   const url = getConfigValue('SUPABASE_URL');
   const key = getConfigValue('SUPABASE_ANON_KEY');
 
@@ -41,7 +37,6 @@ function initSupabaseClient() {
     return null;
   }
 
-  // 3. Cek placeholder
   if (
     url.includes('xxxxx') ||
     key.includes('...') ||
@@ -52,14 +47,12 @@ function initSupabaseClient() {
     return null;
   }
 
-  // 4. Cek format URL
   if (!url.startsWith('https://') || !url.includes('.supabase.co')) {
     _supabaseInitError = 'SUPABASE_URL tidak valid. Format: https://xxxxx.supabase.co';
     console.error('[Supabase] ❌', _supabaseInitError);
     return null;
   }
 
-  // 5. Buat client (sekali saja)
   if (supabaseClient) return supabaseClient;
   try {
     supabaseClient = window.supabase.createClient(url, key);
@@ -82,7 +75,6 @@ function getClient() {
 
 window.getSupabaseClient = initSupabaseClient;
 window.getClient = getClient;
-
 initSupabaseClient();
 
 /* =========================================================
@@ -96,6 +88,7 @@ let lastOrder = null;
 let adminPassword = sessionStorage.getItem('admin_pw') || null;
 let currentShareData = null;
 let posOfflineConfig = { enabled: false, device_id: null };
+let storeSettingsData = null;
 
 /* =========================================================
    UTIL
@@ -105,9 +98,8 @@ const fmt = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 const PLACEHOLDER = 'https://placehold.co/300x300/e0f2fe/0284c7?text=No+Image';
 
 function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function titleCase(s) { return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
 function loadCart() { try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; } }
@@ -120,6 +112,10 @@ function cartItems() {
 }
 const cartSubtotal = () => cartItems().reduce((s, i) => s + i.price * i.qty, 0);
 const cartQtyTotal = () => Object.values(cart).reduce((s, q) => s + q, 0);
+
+function getOngkir() {
+  return Number(STORE.ongkir ?? ONGKIR ?? 5000);
+}
 
 function toast(msg) {
   const t = $('toast');
@@ -140,7 +136,109 @@ function openExternal(url) {
 }
 
 /* =========================================================
-   LOAD PRODUK (dengan fallback)
+   STORE SETTINGS — Load / Form / Save
+   ========================================================= */
+async function loadStoreSettings() {
+  try {
+    const client = getClient();
+    const { data, error } = await client.from('store_settings')
+      .select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    if (data) {
+      if (data.store_name) STORE.name = data.store_name;
+      if (data.store_address) STORE.address = data.store_address;
+      if (data.store_city) STORE.city = data.store_city;
+      if (data.store_phone) STORE.phone = data.store_phone;
+      if (data.store_wa) STORE.wa = data.store_wa;
+      if (data.ongkir != null) STORE.ongkir = Number(data.ongkir);
+      if (data.footer_msg) STORE.footerMsg = data.footer_msg;
+      window.STORE = STORE;
+      const el = $('storeName');
+      if (el) el.textContent = titleCase(STORE.name);
+      console.log('[store-settings] Loaded:', STORE);
+    }
+  } catch (err) {
+    console.warn('[store-settings] Gagal load, pakai config.js:', err.message);
+  }
+}
+
+async function loadStoreSettingsForm() {
+  const status = $('storeSettingsStatus');
+  if (status) { status.textContent = ''; status.style.color = ''; }
+  try {
+    const client = getClient();
+    const { data, error } = await client.from('store_settings')
+      .select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    storeSettingsData = data || {};
+
+    $('setStoreName').value = storeSettingsData.store_name || STORE.name || '';
+    $('setStoreAddress').value = storeSettingsData.store_address || STORE.address || '';
+    $('setStoreCity').value = storeSettingsData.store_city || STORE.city || '';
+    $('setStorePhone').value = storeSettingsData.store_phone || STORE.phone || '';
+    $('setStoreWa').value = storeSettingsData.store_wa || STORE.wa || '';
+    $('setStoreOngkir').value = storeSettingsData.ongkir ?? STORE.ongkir ?? ONGKIR ?? 5000;
+    $('setStoreFooter').value = storeSettingsData.footer_msg || STORE.footerMsg || '';
+  } catch (err) {
+    if (status) status.textContent = 'Gagal muat: ' + err.message;
+  }
+}
+
+async function saveStoreSettings() {
+  if (!adminPassword) return toast('Login admin dulu');
+
+  const status = $('storeSettingsStatus');
+  const btn = $('btnSaveStoreSettings');
+
+  const wa = $('setStoreWa').value.trim().replace(/\D/g, '');
+  if (wa && !/^62\d{8,13}$/.test(wa)) {
+    status.style.color = '#dc2626';
+    status.textContent = '❌ Format WA: 62xxx tanpa + atau 0 depan';
+    return;
+  }
+
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '⏳ Menyimpan...';
+  status.style.color = '#0369a1';
+  status.textContent = 'Mengirim...';
+
+  try {
+    const client = getClient();
+    const { data, error } = await client.functions.invoke(EDGE_FN_STORE_SETTINGS, {
+      body: {
+        action: 'update',
+        adminPassword,
+        store_name: $('setStoreName').value.trim(),
+        store_address: $('setStoreAddress').value.trim(),
+        store_city: $('setStoreCity').value.trim(),
+        store_phone: $('setStorePhone').value.trim(),
+        store_wa: wa,
+        ongkir: Number($('setStoreOngkir').value) || 0,
+        footer_msg: $('setStoreFooter').value.trim()
+      }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    await loadStoreSettings();
+
+    status.style.color = '#15803d';
+    status.innerHTML = '✅ Pengaturan tersimpan!';
+    toast('✓ Pengaturan toko disimpan');
+    setTimeout(() => { if (status) status.textContent = ''; }, 2500);
+  } catch (err) {
+    console.error(err);
+    status.style.color = '#dc2626';
+    status.innerHTML = '❌ ' + esc(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+/* =========================================================
+   LOAD PRODUK
    ========================================================= */
 async function loadProducts(showToast = false) {
   $('products').innerHTML = `
@@ -338,7 +436,7 @@ function renderCart() {
       </div>`).join('');
   }
   $('cartSubtotal').textContent = fmt(cartSubtotal());
-  $('cartShipping').textContent = items.length ? fmt(ONGKIR) : 'Rp 0';
+  $('cartShipping').textContent = items.length ? fmt(getOngkir()) : 'Rp 0';
   $('btnCheckout').disabled = !items.length;
 }
 
@@ -391,7 +489,7 @@ function renderOrderSummary() {
 function updateSummary() {
   const sub = cartSubtotal();
   const metode = $('checkoutForm')?.elements?.metode?.value || 'Diantar';
-  const ship = (metode === 'Diantar' && sub > 0) ? ONGKIR : 0;
+  const ship = (metode === 'Diantar' && sub > 0) ? getOngkir() : 0;
   if ($('sumSubtotal')) {
     $('sumSubtotal').textContent = fmt(sub);
     $('sumShipping').textContent = fmt(ship);
@@ -413,7 +511,7 @@ function gatherOrder() {
   if (!items.length) { toast('Keranjang kosong'); return null; }
   const metode = E.metode.value;
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const shipping = metode === 'Diantar' ? ONGKIR : 0;
+  const shipping = metode === 'Diantar' ? getOngkir() : 0;
   const now = new Date();
   const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
   const id = 'INV' + ymd + '-' + String(now.getTime()).slice(-5);
@@ -518,7 +616,7 @@ function buildReceiptHTML(o, memberInfo) {
     ${row('TOTAL', `<b>${fmt(o.total)}</b>`, 'font-size:12.5px;font-weight:bold')}
     ${memberInfo && memberInfo.points_earned > 0 ? `${line}${row('Poin', `+${memberInfo.points_earned}`)}` : ''}
     ${line}<div style="font-size:9.5px;text-align:center;margin-top:2px"><b>Alamat:</b><br>${esc(o.customer.address)}</div>
-    ${line}<div style="text-align:center;font-size:10.5px;margin-top:3px">Terima kasih 🙏</div>
+    ${line}<div style="text-align:center;font-size:10.5px;margin-top:3px">${esc(STORE.footerMsg || 'Terima kasih 🙏')}</div>
     <div style="height:8mm"></div>`;
 }
 
@@ -632,7 +730,7 @@ function logoutAdmin() {
 }
 
 function adminTab(tab) {
-  ['add', 'list', 'orders', 'members', 'pos', 'analytics', 'stock', 'settings'].forEach(t => {
+  ['add', 'list', 'orders', 'members', 'pos', 'analytics', 'stock', 'settings', 'store'].forEach(t => {
     const pane = $('pane-' + t);
     const btn = $('tab-' + t);
     if (pane) pane.classList.toggle('hidden', t !== tab);
@@ -648,6 +746,7 @@ function adminTab(tab) {
     else { renderPosProducts(); renderPosCart(); }
   }
   if (tab === 'settings') loadPosSettings();
+  if (tab === 'store') loadStoreSettingsForm();
 }
 
 function previewImage(e) {
@@ -972,6 +1071,7 @@ function openPosOfflinePage() { window.open('pos-offline.html', '_blank'); }
 (async function init() {
   loadCart();
   initSearch();
+  await loadStoreSettings();
   $('storeName').textContent = titleCase(STORE.name);
   await loadProducts();
   handleDeepLink();
