@@ -1,56 +1,43 @@
 /* =========================================================
-   CONFIG.JS v4.0 — SETUP WIZARD EDITION
+   CONFIG.JS — Toko Kelontong Berkah
    =========================================================
    
-   ✨ TIDAK PERLU EDIT FILE INI!
+   ✅ TIDAK PERLU EDIT FILE INI
    
-   Cukup buka aplikasi → Setup Wizard akan muncul →
-   paste Supabase URL + anon key → klik Simpan → selesai
+   Konfigurasi Supabase (URL + anon key) diisi lewat
+   Setup Wizard yang muncul otomatis saat aplikasi dibuka.
    
-   Nilai disimpan otomatis di browser (localStorage).
+   Nilai disimpan di browser (localStorage), bukan di file.
    ========================================================= */
 
-// ═══════════════════════════════════════════════════════════
-// NILAI DEFAULT (fallback jika belum ada konfigurasi)
-// ═══════════════════════════════════════════════════════════
-const _DEFAULT_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co';
-const _DEFAULT_KEY = 'sb_publishable_xOwP2R-5_4Ltb_3Uox-YOw_Kq7Al5WU';
-
-// ═══════════════════════════════════════════════════════════
-// CEK PLACEHOLDER
-// ═══════════════════════════════════════════════════════════
-function _isPlaceholder(url, key) {
-  if (!url || !key) return true;
-  if (url.includes('xxxxx') || key.includes('...')) return true;
-  if (url.includes('PASTE_') || key.includes('PASTE_')) return true;
-  if (url === _DEFAULT_URL || key === _DEFAULT_KEY) return true;
-  return false;
-}
-
-// ═══════════════════════════════════════════════════════════
-// LOAD KONFIGURASI
-// Prioritas: localStorage → default placeholder
-// ═══════════════════════════════════════════════════════════
-function _loadSavedConfig() {
+/* =========================================================
+   LOAD KONFIGURASI DARI localStorage
+   ========================================================= */
+function _loadConfig() {
   try {
     const raw = localStorage.getItem('supabase_config_v1');
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed.url || !parsed.key) return null;
-    if (_isPlaceholder(parsed.url, parsed.key)) return null;
+    if (parsed.url.length < 20 || parsed.key.length < 100) return null;
     return parsed;
   } catch (e) {
     return null;
   }
 }
 
-const _saved = _loadSavedConfig();
-const SUPABASE_URL = _saved ? _saved.url : _DEFAULT_URL;
-const SUPABASE_ANON_KEY = _saved ? _saved.key : _DEFAULT_KEY;
+const _saved = _loadConfig();
 
-// ═══════════════════════════════════════════════════════════
-// INFO TOKO (default, bisa diubah dari admin)
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   NILAI KONFIGURASI
+   Kosong jika belum ada — Setup Wizard akan muncul
+   ========================================================= */
+const SUPABASE_URL = _saved ? _saved.url : 'https://rbvvmelujbzhjvkjazxj.supabase.co';
+const SUPABASE_ANON_KEY = _saved ? _saved.key : 'sb_publishable_xOwP2R-5_4Ltb_3Uox-YOw_Kq7Al5WU';
+
+/* =========================================================
+   INFO TOKO (default — bisa diubah dari panel admin)
+   ========================================================= */
 const STORE = {
   name:      'TOKO KELONTONG BERKAH',
   address:   'Jl. Merdeka No. 123, RT 04/RW 05',
@@ -64,9 +51,9 @@ const STORE = {
 const ONGKIR = 5000;
 const MAX_IMAGE_MB = 5;
 
-// ═══════════════════════════════════════════════════════════
-// NAMA EDGE FUNCTIONS
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   NAMA EDGE FUNCTIONS
+   ========================================================= */
 const EDGE_FN_ADD_PRODUCT     = 'add-product';
 const EDGE_FN_DELETE_PRODUCT  = 'delete-product';
 const EDGE_FN_LIST_ORDERS     = 'list-orders';
@@ -80,9 +67,9 @@ const EDGE_FN_STOCK_MANAGE    = 'stock-manage';
 const EDGE_FN_POS_OFFLINE     = 'pos-offline';
 const EDGE_FN_STORE_SETTINGS  = 'store-settings';
 
-// ═══════════════════════════════════════════════════════════
-// EXPOSE KE WINDOW
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   EXPOSE KE WINDOW
+   ========================================================= */
 window.SUPABASE_URL = SUPABASE_URL;
 window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 window.STORE = STORE;
@@ -101,27 +88,25 @@ window.EDGE_FN_STOCK_MANAGE = EDGE_FN_STOCK_MANAGE;
 window.EDGE_FN_POS_OFFLINE = EDGE_FN_POS_OFFLINE;
 window.EDGE_FN_STORE_SETTINGS = EDGE_FN_STORE_SETTINGS;
 
-// ═══════════════════════════════════════════════════════════
-// VALIDASI
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   VALIDASI
+   ========================================================= */
 function validateURL(url) {
-  if (!url || !url.trim()) return 'URL wajib diisi';
+  if (!url) return 'URL belum diisi';
   url = url.trim();
-  if (url.includes('xxxxx')) return 'Masih placeholder xxxxx';
-  if (url.includes('PASTE_')) return 'Masih placeholder PASTE_';
-  if (!url.startsWith('https://')) return 'Harus dimulai https://';
-  if (!url.includes('.supabase.co')) return 'Harus mengandung .supabase.co';
-  if (url.endsWith('/')) return 'Hapus trailing slash / di akhir';
+  if (!url.startsWith('https://')) return 'URL harus dimulai dengan https://';
+  if (!url.includes('.supabase.co')) return 'URL harus berisi .supabase.co';
+  if (url.endsWith('/')) return 'URL tidak boleh diakhiri /';
+  if (url.includes('xxxxx')) return 'URL tidak valid (mengandung xxxxx)';
   return null;
 }
 
 function validateKey(key) {
-  if (!key || !key.trim()) return 'Key wajib diisi';
+  if (!key) return 'Anon key belum diisi';
   key = key.trim();
-  if (key.includes('...')) return 'Masih placeholder (titik-titik)';
-  if (key.includes('PASTE_')) return 'Masih placeholder PASTE_';
-  if (key.length < 100) return `Terlalu pendek (${key.length} karakter, minimal 100)`;
-  if (!key.startsWith('eyJ')) return 'Harus dimulai dengan eyJ';
+  if (key.length < 100) return 'Anon key terlalu pendek (minimal 100 karakter)';
+  if (!key.startsWith('eyJ')) return 'Anon key harus dimulai dengan eyJ';
+  if (key.includes('...')) return 'Anon key tidak valid (mengandung titik-titik)';
   return null;
 }
 
@@ -133,37 +118,30 @@ window.__configValid = __configOK;
 window.__configURLError = _urlErr;
 window.__configKeyError = _keyErr;
 
-// ═══════════════════════════════════════════════════════════
-// CONSOLE LOG
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   CONSOLE LOG
+   ========================================================= */
 (function logStatus() {
-  console.log('%c═══════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
-  console.log('%c  CONFIG.JS v4.0 — Setup Wizard', 'color:#0ea5e9;font-weight:bold');
-  console.log('%c═══════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
-
-  if (_saved) {
-    console.log('%c📦 Sumber: localStorage (dari Setup Wizard)', 'color:#22c55e;font-weight:bold');
-  } else {
-    console.log('%c📦 Sumber: default placeholder', 'color:#f59e0b;font-weight:bold');
-  }
-
-  console.log('URL:', SUPABASE_URL);
-  console.log(`  ${_urlErr ? '❌ ' + _urlErr : '✅ Valid'}`);
-  console.log('Key:', SUPABASE_ANON_KEY ? SUPABASE_ANON_KEY.substring(0, 40) + '...' : '(kosong)');
-  console.log(`  ${_keyErr ? '❌ ' + _keyErr : '✅ Valid (' + SUPABASE_ANON_KEY.length + ' karakter)'}`);
-
-  console.log('%c═══════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
+  console.log('%c════════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
+  console.log('%c  CONFIG.JS — Status', 'color:#0ea5e9;font-weight:bold');
+  console.log('%c════════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
 
   if (__configOK) {
-    console.log('%c✅ STATUS: SIAP', 'color:#22c55e;font-weight:bold;font-size:14px');
+    console.log('%c✅ Konfigurasi Supabase: SIAP', 'color:#22c55e;font-weight:bold');
+    console.log('   URL:', SUPABASE_URL);
+    console.log('   Key:', SUPABASE_ANON_KEY.substring(0, 40) + '...');
+    console.log('   Sumber: localStorage (dari Setup Wizard)');
   } else {
-    console.log('%c⚠️  STATUS: BUTUH SETUP', 'color:#f59e0b;font-weight:bold;font-size:14px');
+    console.log('%c⏳ Konfigurasi Supabase: BELUM DIISI', 'color:#f59e0b;font-weight:bold');
+    console.log('   Setup Wizard akan muncul di halaman');
   }
+
+  console.log('%c════════════════════════════════════════', 'color:#0ea5e9;font-weight:bold');
 })();
 
-// ═══════════════════════════════════════════════════════════
-// SETUP WIZARD
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   SETUP WIZARD UI
+   ========================================================= */
 function showSetupWizard() {
   if (document.getElementById('setupWizardOverlay')) return;
 
@@ -181,16 +159,21 @@ function showSetupWizard() {
 
   overlay.innerHTML = `
     <style>
-      @keyframes setupSlideIn {
-        from { opacity: 0; transform: translateY(30px); }
+      @keyframes setupIn {
+        from { opacity: 0; transform: translateY(24px); }
         to { opacity: 1; transform: translateY(0); }
       }
       #setupWizardOverlay * { box-sizing: border-box; }
-      .sw-input:focus {
+      .sw-inp:focus {
         outline: none;
         border-color: #0ea5e9 !important;
         box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15) !important;
+        background: #ffffff !important;
       }
+      .sw-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(34,197,94,0.4) !important; }
+      .sw-btn-primary:active { transform: translateY(0) scale(0.99); }
+      .sw-btn-secondary:hover { background: #e0f2fe !important; }
+      .sw-btn-paste:hover { background: #0284c7 !important; }
     </style>
 
     <div style="
@@ -200,162 +183,164 @@ function showSetupWizard() {
       max-width: 560px;
       width: 100%;
       box-shadow: 0 25px 60px rgba(2, 132, 199, 0.25);
-      animation: setupSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: setupIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
       margin: auto;
     ">
 
       <!-- HEADER -->
-      <div style="text-align: center; margin-bottom: 24px;">
+      <div style="text-align: center; margin-bottom: 28px;">
         <div style="
-          width: 80px; height: 80px; margin: 0 auto 16px;
+          width: 84px; height: 84px; margin: 0 auto 16px;
           background: linear-gradient(135deg, #38bdf8, #2563eb);
-          border-radius: 20px;
+          border-radius: 24px;
           display: flex; align-items: center; justify-content: center;
-          font-size: 44px;
+          font-size: 48px;
           box-shadow: 0 12px 32px rgba(37, 99, 235, 0.35);
         ">🏪</div>
         <h1 style="
           font-size: 24px; font-weight: 800; color: #075985;
-          margin: 0 0 8px 0; letter-spacing: -0.5px;
-        ">Setup Awal Toko</h1>
+          margin: 0 0 8px 0; letter-spacing: -0.6px;
+        ">Hubungkan ke Supabase</h1>
         <p style="
           font-size: 13px; color: #0284c7;
           margin: 0; line-height: 1.5;
         ">
-          Hubungkan aplikasi dengan Supabase<br>
-          <span style="font-size: 11px; color: #64748b;">Cukup 1x setup, langsung siap jualan</span>
+          Setup 1x, aplikasi siap dipakai selamanya
         </p>
       </div>
 
       <!-- STEP 1: URL -->
-      <div style="margin-bottom: 18px;">
-        <label style="
-          display: flex; align-items: center; justify-content: space-between;
-          margin-bottom: 8px;
+      <div style="margin-bottom: 20px;">
+        <div style="
+          display: flex; justify-content: space-between;
+          align-items: center; margin-bottom: 10px;
         ">
-          <span style="
-            font-size: 12px; font-weight: 700; color: #075985;
-            display: flex; align-items: center; gap: 6px;
+          <div style="
+            font-size: 13px; font-weight: 700; color: #075985;
+            display: flex; align-items: center; gap: 8px;
           ">
             <span style="
-              width: 22px; height: 22px;
+              width: 24px; height: 24px;
               background: linear-gradient(135deg, #38bdf8, #2563eb);
-              color: #fff; border-radius: 50%;
+              color: #fff; border-radius: 8px;
               display: inline-flex; align-items: center; justify-content: center;
-              font-size: 11px; font-weight: 800;
+              font-size: 12px; font-weight: 800;
             ">1</span>
             Project URL
-          </span>
+          </div>
           <a href="https://app.supabase.com" target="_blank" style="
-            font-size: 10px; color: #0ea5e9; text-decoration: underline;
-            font-weight: 600;
+            font-size: 11px; color: #0ea5e9; text-decoration: underline;
+            font-weight: 700;
           ">Buka Dashboard ↗</a>
-        </label>
+        </div>
         <div style="position: relative;">
           <input
             id="swUrlInput"
             type="url"
-            class="sw-input"
+            class="sw-inp"
             placeholder="https://abcdefghijk.supabase.co"
-            value="${_isPlaceholder(SUPABASE_URL, SUPABASE_ANON_KEY) ? '' : SUPABASE_URL}"
             style="
               width: 100%;
-              padding: 14px 100px 14px 14px;
+              padding: 14px 90px 14px 14px;
               border: 2px solid #e0f2fe;
               border-radius: 12px;
               font-size: 13px;
               font-family: 'Courier New', monospace;
               color: #075985;
               background: #f0f9ff;
-              transition: all 0.2s;
+              transition: all 0.15s;
             "
           >
           <button
             type="button"
-            onclick="navigator.clipboard.readText().then(t => document.getElementById('swUrlInput').value = t.trim()).catch(() => {})"
+            onclick="pasteTo('swUrlInput')"
+            class="sw-btn-paste"
             style="
-              position: absolute; right: 8px; top: 50%;
+              position: absolute; right: 6px; top: 50%;
               transform: translateY(-50%);
-              padding: 8px 14px;
+              padding: 9px 14px;
               background: #0ea5e9; color: #fff;
-              border: none; border-radius: 8px;
+              border: none; border-radius: 9px;
               font-size: 11px; font-weight: 700;
               cursor: pointer; font-family: inherit;
+              transition: background 0.15s;
             "
           >📋 Paste</button>
         </div>
-        <p id="swUrlHelp" style="
+        <p style="
           font-size: 11px; color: #64748b;
-          margin: 6px 0 0 0; line-height: 1.5;
+          margin: 8px 0 0 0; line-height: 1.5;
         ">
-          Dari <b>Settings → API</b> → copy <b>Project URL</b>
+          Settings → API → <b>Project URL</b>
         </p>
       </div>
 
       <!-- STEP 2: KEY -->
-      <div style="margin-bottom: 18px;">
-        <label style="
-          display: flex; align-items: center; justify-content: space-between;
-          margin-bottom: 8px;
+      <div style="margin-bottom: 20px;">
+        <div style="
+          display: flex; justify-content: space-between;
+          align-items: center; margin-bottom: 10px;
         ">
-          <span style="
-            font-size: 12px; font-weight: 700; color: #075985;
-            display: flex; align-items: center; gap: 6px;
+          <div style="
+            font-size: 13px; font-weight: 700; color: #075985;
+            display: flex; align-items: center; gap: 8px;
           ">
             <span style="
-              width: 22px; height: 22px;
+              width: 24px; height: 24px;
               background: linear-gradient(135deg, #38bdf8, #2563eb);
-              color: #fff; border-radius: 50%;
+              color: #fff; border-radius: 8px;
               display: inline-flex; align-items: center; justify-content: center;
-              font-size: 11px; font-weight: 800;
+              font-size: 12px; font-weight: 800;
             ">2</span>
             Anon Public Key
-          </span>
-        </label>
+          </div>
+        </div>
         <div style="position: relative;">
           <textarea
             id="swKeyInput"
-            class="sw-input"
-            placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhY..."
+            class="sw-inp"
             rows="3"
+            placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
             style="
               width: 100%;
               padding: 14px;
-              padding-right: 100px;
+              padding-right: 90px;
               border: 2px solid #e0f2fe;
               border-radius: 12px;
               font-size: 11px;
               font-family: 'Courier New', monospace;
               color: #075985;
               background: #f0f9ff;
-              transition: all 0.2s;
+              transition: all 0.15s;
               resize: none;
               word-break: break-all;
               line-height: 1.5;
             "
-          >${_isPlaceholder(SUPABASE_URL, SUPABASE_ANON_KEY) ? '' : SUPABASE_ANON_KEY}</textarea>
+          ></textarea>
           <button
             type="button"
-            onclick="navigator.clipboard.readText().then(t => document.getElementById('swKeyInput').value = t.trim()).catch(() => {})"
+            onclick="pasteTo('swKeyInput')"
+            class="sw-btn-paste"
             style="
-              position: absolute; right: 8px; top: 12px;
-              padding: 8px 14px;
+              position: absolute; right: 6px; top: 10px;
+              padding: 9px 14px;
               background: #0ea5e9; color: #fff;
-              border: none; border-radius: 8px;
+              border: none; border-radius: 9px;
               font-size: 11px; font-weight: 700;
               cursor: pointer; font-family: inherit;
+              transition: background 0.15s;
             "
           >📋 Paste</button>
         </div>
-        <p id="swKeyHelp" style="
+        <p style="
           font-size: 11px; color: #64748b;
-          margin: 6px 0 0 0; line-height: 1.5;
+          margin: 8px 0 0 0; line-height: 1.5;
         ">
-          Dari <b>Settings → API</b> → copy <b>anon public</b> (bukan service_role)
+          Settings → API → <b>anon public</b> (bukan service_role)
         </p>
       </div>
 
-      <!-- STATUS MESSAGE -->
+      <!-- STATUS -->
       <div id="swStatus" style="
         display: none;
         padding: 12px 14px;
@@ -366,29 +351,31 @@ function showSetupWizard() {
         font-weight: 600;
       "></div>
 
-      <!-- TIPS BOX -->
+      <!-- TIPS -->
       <div style="
         background: #fef3c7;
         border: 1px solid #fde68a;
         border-radius: 12px;
-        padding: 12px 14px;
+        padding: 14px;
         font-size: 11px;
         color: #78350f;
         margin-bottom: 20px;
-        line-height: 1.6;
+        line-height: 1.7;
       ">
-        💡 <b>Cara ambil nilai:</b><br>
+        <b>💡 Panduan singkat:</b><br>
         1. Buka <a href="https://app.supabase.com" target="_blank" style="color: #d97706; text-decoration: underline; font-weight: 700;">app.supabase.com</a> → login<br>
         2. Pilih proyek Anda<br>
         3. Klik ⚙️ <b>Project Settings</b> → tab <b>API</b><br>
-        4. Copy <b>Project URL</b> + <b>anon public</b> key<br>
-        5. Paste ke 2 kotak di atas
+        4. Copy <b>Project URL</b> → klik 📋 Paste di kolom 1<br>
+        5. Copy <b>anon public</b> → klik 📋 Paste di kolom 2<br>
+        6. Klik <b>Simpan & Hubungkan</b>
       </div>
 
-      <!-- BUTTONS -->
+      <!-- ACTION -->
       <button
-        onclick="saveSetupWizard()"
+        onclick="saveSetup()"
         id="swSaveBtn"
+        class="sw-btn-primary"
         style="
           width: 100%;
           padding: 16px;
@@ -401,17 +388,19 @@ function showSetupWizard() {
           cursor: pointer;
           font-family: inherit;
           box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
-          transition: all 0.2s;
+          transition: all 0.15s;
           margin-bottom: 10px;
+          letter-spacing: 0.2px;
         "
       >💾 Simpan & Hubungkan</button>
 
       <button
-        onclick="testSetupConnection()"
+        onclick="testConnection()"
         id="swTestBtn"
+        class="sw-btn-secondary"
         style="
           width: 100%;
-          padding: 12px;
+          padding: 14px;
           border-radius: 12px;
           border: 2px solid #bae6fd;
           background: #ffffff;
@@ -420,37 +409,20 @@ function showSetupWizard() {
           font-size: 13px;
           cursor: pointer;
           font-family: inherit;
-          transition: all 0.2s;
-          margin-bottom: 10px;
+          transition: all 0.15s;
+          margin-bottom: 12px;
         "
-      >🔍 Test Koneksi</button>
-
-      <button
-        onclick="resetSetupWizard()"
-        style="
-          width: 100%;
-          padding: 8px;
-          border-radius: 8px;
-          border: none;
-          background: transparent;
-          color: #dc2626;
-          font-weight: 600;
-          font-size: 11px;
-          cursor: pointer;
-          font-family: inherit;
-          text-decoration: underline;
-        "
-      >🗑️ Hapus Konfigurasi Tersimpan</button>
+      >🔍 Test Koneksi Dulu</button>
 
       <p style="
         text-align: center;
         font-size: 10px;
         color: #94a3b8;
-        margin: 16px 0 0 0;
-        line-height: 1.5;
+        margin: 12px 0 0 0;
+        line-height: 1.6;
       ">
-        Nilai disimpan di browser Anda (localStorage)<br>
-        Tidak di-upload ke internet. Aman untuk device pribadi.
+        Data disimpan aman di browser Anda<br>
+        Tidak di-upload ke server manapun
       </p>
     </div>
   `;
@@ -458,14 +430,28 @@ function showSetupWizard() {
   document.body.appendChild(overlay);
   setTimeout(() => {
     const inp = document.getElementById('swUrlInput');
-    if (inp && !inp.value) inp.focus();
+    if (inp) inp.focus();
   }, 300);
 }
 
-// ═══════════════════════════════════════════════════════════
-// HELPERS WIZARD
-// ═══════════════════════════════════════════════════════════
-function showSetupStatus(msg, type = 'error') {
+/* =========================================================
+   HELPER FUNCTIONS
+   ========================================================= */
+async function pasteTo(inputId) {
+  try {
+    const text = await navigator.clipboard.readText();
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.value = text.trim();
+      el.focus();
+      clearStatus();
+    }
+  } catch (e) {
+    showStatus('Izinkan akses clipboard di browser, atau paste manual dengan Ctrl+V', 'info');
+  }
+}
+
+function showStatus(msg, type = 'error') {
   const el = document.getElementById('swStatus');
   if (!el) return;
   el.style.display = 'block';
@@ -477,40 +463,42 @@ function showSetupStatus(msg, type = 'error') {
     el.style.background = '#dcfce7';
     el.style.color = '#15803d';
     el.innerHTML = '✅ ' + msg;
-  } else if (type === 'info') {
+  } else {
     el.style.background = '#e0f2fe';
     el.style.color = '#075985';
     el.innerHTML = 'ℹ️ ' + msg;
   }
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function clearSetupStatus() {
+function clearStatus() {
   const el = document.getElementById('swStatus');
   if (el) el.style.display = 'none';
 }
 
-function getSetupValues() {
-  const url = (document.getElementById('swUrlInput')?.value || '').trim();
-  const key = (document.getElementById('swKeyInput')?.value || '').trim();
-  return { url, key };
+function getValues() {
+  return {
+    url: (document.getElementById('swUrlInput')?.value || '').trim(),
+    key: (document.getElementById('swKeyInput')?.value || '').trim()
+  };
 }
 
-// ═══════════════════════════════════════════════════════════
-// TEST KONEKSI
-// ═══════════════════════════════════════════════════════════
-async function testSetupConnection() {
-  clearSetupStatus();
-  const { url, key } = getSetupValues();
+/* =========================================================
+   TEST KONEKSI
+   ========================================================= */
+async function testConnection() {
+  clearStatus();
+  const { url, key } = getValues();
 
   const urlErr = validateURL(url);
-  if (urlErr) return showSetupStatus('URL: ' + urlErr);
+  if (urlErr) return showStatus('URL: ' + urlErr);
   const keyErr = validateKey(key);
-  if (keyErr) return showSetupStatus('Key: ' + keyErr);
+  if (keyErr) return showStatus('Key: ' + keyErr);
 
   const btn = document.getElementById('swTestBtn');
   const orig = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '⏳ Menguji koneksi...';
+  btn.textContent = '⏳ Menguji...';
 
   try {
     if (typeof window.supabase === 'undefined') {
@@ -518,35 +506,38 @@ async function testSetupConnection() {
     }
 
     const client = window.supabase.createClient(url, key);
-    const { data, error } = await client.from('products').select('id').limit(1);
+    const { error } = await client.from('products').select('id').limit(1);
 
     if (error) {
       if (error.message.includes('does not exist')) {
-        throw new Error('Tabel "products" belum dibuat. Jalankan ALL-IN-ONE-SETUP.sql dulu di Supabase SQL Editor.');
+        throw new Error('Tabel "products" belum ada. Jalankan ALL-IN-ONE-SETUP.sql di Supabase SQL Editor.');
+      }
+      if (error.message.includes('Invalid API key') || error.message.includes('JWT')) {
+        throw new Error('Anon key tidak valid. Copy ulang dari Settings → API.');
       }
       throw new Error(error.message);
     }
 
-    showSetupStatus('Koneksi berhasil! Tabel products ditemukan. Klik "Simpan & Hubungkan" sekarang.', 'success');
+    showStatus('Koneksi berhasil! Klik "Simpan & Hubungkan" untuk lanjut.', 'success');
   } catch (err) {
-    showSetupStatus('Gagal: ' + err.message, 'error');
+    showStatus(err.message, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = orig;
   }
 }
 
-// ═══════════════════════════════════════════════════════════
-// SIMPAN & RELOAD
-// ═══════════════════════════════════════════════════════════
-function saveSetupWizard() {
-  clearSetupStatus();
-  const { url, key } = getSetupValues();
+/* =========================================================
+   SIMPAN
+   ========================================================= */
+function saveSetup() {
+  clearStatus();
+  const { url, key } = getValues();
 
   const urlErr = validateURL(url);
-  if (urlErr) return showSetupStatus('URL: ' + urlErr);
+  if (urlErr) return showStatus('URL: ' + urlErr);
   const keyErr = validateKey(key);
-  if (keyErr) return showSetupStatus('Key: ' + keyErr);
+  if (keyErr) return showStatus('Key: ' + keyErr);
 
   const btn = document.getElementById('swSaveBtn');
   btn.disabled = true;
@@ -558,31 +549,18 @@ function saveSetupWizard() {
       key: key,
       savedAt: new Date().toISOString()
     }));
-    showSetupStatus('Konfigurasi tersimpan! Memuat ulang aplikasi...', 'success');
+    showStatus('Berhasil! Memuat ulang aplikasi...', 'success');
     setTimeout(() => location.reload(), 800);
-  } catch (err) {
-    showSetupStatus('Gagal simpan: ' + err.message, 'error');
+  } catch (e) {
+    showStatus('Gagal simpan: ' + e.message + '. Coba buka di mode normal (bukan incognito).', 'error');
     btn.disabled = false;
     btn.textContent = '💾 Simpan & Hubungkan';
   }
 }
 
-// ═══════════════════════════════════════════════════════════
-// RESET
-// ═══════════════════════════════════════════════════════════
-function resetSetupWizard() {
-  if (!confirm('Hapus konfigurasi Supabase yang tersimpan?\n\nAnda perlu setup ulang.')) return;
-  try {
-    localStorage.removeItem('supabase_config_v1');
-    location.reload();
-  } catch (e) {
-    showSetupStatus('Gagal reset: ' + e.message, 'error');
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-// AUTO SHOW WIZARD
-// ═══════════════════════════════════════════════════════════
+/* =========================================================
+   AUTO SHOW WIZARD
+   ========================================================= */
 if (!__configOK) {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showSetupWizard);
@@ -594,4 +572,4 @@ if (!__configOK) {
   }, 500);
 }
 
-console.log('%c[config.js] v4.0 Setup Wizard ready', 'color:#22c55e;font-weight:bold');
+console.log('%c[config.js] Ready — Setup Wizard aktif', 'color:#22c55e;font-weight:bold');
