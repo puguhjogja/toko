@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0ea5e9">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Toko kelontong online — pesan via WhatsApp, diantar ke rumah.">
 <title>Toko Kelontong Berkah</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
@@ -13,7 +14,11 @@
 </head>
 <body>
 
-<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
 
 <!-- ============ HEADER ============ -->
 <header class="header-wrap">
@@ -21,26 +26,34 @@
     <div class="flex items-center gap-3">
       <div class="logo-badge">🏪</div>
       <div>
-        <h1 class="font-bold text-sky-900 leading-tight text-sm sm:text-base" id="storeName">Toko Kelontong Berkah</h1>
-        <p class="text-[11px] sm:text-xs text-sky-600 flex items-center gap-1"><span class="dot-live"></span> Buka • Pesan via WhatsApp</p>
+        <h1 class="font-bold text-sky-900 leading-tight text-sm sm:text-base" id="storeName">Memuat toko...</h1>
+        <p class="text-[11px] sm:text-xs text-sky-600 flex items-center gap-1">
+          <span class="dot-live"></span> Buka • Pesan via WhatsApp
+        </p>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="openSharePromo()" title="Bagikan" class="icon-btn">📢</button>
+      <button onclick="openSharePromo()" title="Bagikan Toko" class="icon-btn">📢</button>
       <button id="memberBtn" onclick="openMember()" title="Member" class="icon-btn">👤</button>
-      <button onclick="openAdmin()" title="Admin" class="icon-btn">⚙️</button>
-      <button onclick="openCart()" class="icon-btn relative">🛒<span id="cartCount" class="badge-count hidden">0</span></button>
+      <button onclick="openAdmin()" title="Panel Admin" class="icon-btn">⚙️</button>
+      <button onclick="openCart()" class="icon-btn relative">
+        🛒
+        <span id="cartCount" class="badge-count hidden">0</span>
+      </button>
     </div>
   </div>
 </header>
 
-<!-- ============ SEARCH ============ -->
+<!-- ============ SEARCH + CATEGORIES ============ -->
 <div class="max-w-6xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
   <div class="glass rounded-2xl p-2 flex items-center gap-2">
     <span class="pl-2 text-sky-500">🔍</span>
     <input id="search" type="text" placeholder="Cari produk..." class="search-input" autocomplete="off">
     <button onclick="clearSearch()" id="btnClearSearch" class="btn-clear-search is-hidden" title="Reset">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
       <span>Reset</span>
     </button>
   </div>
@@ -52,7 +65,13 @@
   <div class="flex items-center justify-between mb-3 px-1">
     <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
     <button onclick="handleRefresh()" id="btnRefreshProducts" class="btn-refresh" title="Refresh">
-      <span class="btn-refresh-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
+      <span class="btn-refresh-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <polyline points="23 4 23 10 17 10"/>
+          <polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+      </span>
       <span class="btn-refresh-text">Refresh</span>
     </button>
   </div>
@@ -64,7 +83,10 @@
   <button onclick="openCart()" class="glass-strong w-full rounded-2xl p-3 flex items-center justify-between hover:scale-[1.02] transition shadow-xl">
     <div class="flex items-center gap-3">
       <div class="logo-badge" style="width:40px;height:40px;font-size:18px">🛒</div>
-      <div class="text-left"><p id="floatCount" class="text-xs text-sky-600">0 item</p><p id="floatTotal" class="font-bold text-sky-900">Rp 0</p></div>
+      <div class="text-left">
+        <p id="floatCount" class="text-xs text-sky-600">0 item</p>
+        <p id="floatTotal" class="font-bold text-sky-900">Rp 0</p>
+      </div>
     </div>
     <span class="btn-primary-sm">Lihat →</span>
   </button>
@@ -75,14 +97,23 @@
 <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
   <div class="glass-strong rounded-3xl h-full flex flex-col overflow-hidden">
     <div class="p-5 border-b border-white/60 flex items-center justify-between">
-      <div><h2 class="font-bold text-lg text-sky-900">Keranjang</h2><p id="cartItemCount" class="text-xs text-sky-600">0 produk</p></div>
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Keranjang</h2>
+        <p id="cartItemCount" class="text-xs text-sky-600">0 produk</p>
+      </div>
       <button onclick="closeCart()" class="close-btn">✕</button>
     </div>
     <div id="cartItems" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
     <div class="p-4 border-t border-white/60 bg-white/30">
-      <div class="flex justify-between items-center mb-1 text-sm text-sky-700"><span>Subtotal</span><span id="cartSubtotal" class="font-semibold text-sky-900">Rp 0</span></div>
-      <div class="flex justify-between items-center mb-3 text-xs text-sky-600"><span>Ongkir</span><span id="cartShipping">Rp 0</span></div>
-      <button onclick="openCheckout()" id="btnCheckout" class="btn-primary-full" disabled>Lanjut Checkout →</button>
+      <div class="flex justify-between items-center mb-1 text-sm text-sky-700">
+        <span>Subtotal</span><span id="cartSubtotal" class="font-semibold text-sky-900">Rp 0</span>
+      </div>
+      <div class="flex justify-between items-center mb-3 text-xs text-sky-600">
+        <span>Ongkir</span><span id="cartShipping">Rp 0</span>
+      </div>
+      <button onclick="openCheckout()" id="btnCheckout" class="btn-primary-full" disabled>
+        Lanjut Checkout →
+      </button>
     </div>
   </div>
 </aside>
@@ -91,22 +122,36 @@
 <div id="checkoutOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:500px">
     <div class="modal-header">
-      <div><h2 class="font-bold text-lg text-sky-900">Detail Pesanan</h2><p class="text-xs text-sky-600">Lengkapi data</p></div>
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Detail Pesanan</h2>
+        <p class="text-xs text-sky-600">Lengkapi data</p>
+      </div>
       <button onclick="closeCheckout()" class="close-btn">✕</button>
     </div>
     <form id="checkoutForm" onsubmit="submitOrder(event)" class="modal-body">
       <div id="orderSummary" class="summary-box"></div>
-      <div><label class="form-label">Nama Lengkap *</label><input name="nama" required type="text" placeholder="Nama" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="name"></div>
-      <div><label class="form-label">No. WhatsApp *</label><input name="hp" required type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="tel"></div>
-      <div><label class="form-label">Alamat *</label><textarea name="alamat" required rows="2" placeholder="Alamat lengkap" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none" autocomplete="street-address"></textarea></div>
+      <div>
+        <label class="form-label">Nama Lengkap *</label>
+        <input name="nama" required type="text" placeholder="Nama" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="name">
+      </div>
+      <div>
+        <label class="form-label">No. WhatsApp *</label>
+        <input name="hp" required type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm" autocomplete="tel">
+      </div>
+      <div>
+        <label class="form-label">Alamat *</label>
+        <textarea name="alamat" required rows="2" placeholder="Alamat lengkap" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none" autocomplete="street-address"></textarea>
+      </div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label class="form-label">Metode</label>
+        <div>
+          <label class="form-label">Metode</label>
           <select name="metode" class="glass-input w-full rounded-xl px-3 py-3 text-sm">
             <option value="Diantar">🛵 Diantar</option>
             <option value="Ambil Sendiri">🏪 Ambil Sendiri</option>
           </select>
         </div>
-        <div><label class="form-label">Bayar</label>
+        <div>
+          <label class="form-label">Bayar</label>
           <select name="bayar" class="glass-input w-full rounded-xl px-3 py-3 text-sm">
             <option value="COD / Tunai">💵 COD</option>
             <option value="Transfer">🏦 Transfer</option>
@@ -118,11 +163,17 @@
         <label class="form-label">Kode Voucher (opsional)</label>
         <input id="voucherCode" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-4 py-3 text-sm uppercase" autocomplete="off">
       </div>
-      <div><label class="form-label">Catatan (opsional)</label><textarea name="catatan" rows="2" placeholder="Catatan" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea></div>
+      <div>
+        <label class="form-label">Catatan (opsional)</label>
+        <textarea name="catatan" rows="2" placeholder="Catatan" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+      </div>
       <div class="summary-box">
         <div class="flex justify-between text-sky-700"><span>Subtotal</span><span id="sumSubtotal" class="font-semibold text-sky-900">Rp 0</span></div>
         <div class="flex justify-between text-sky-700"><span>Ongkir</span><span id="sumShipping" class="font-semibold text-sky-900">Rp 0</span></div>
-        <div class="flex justify-between pt-1 border-t border-sky-200/60 mt-1"><span class="font-bold text-sky-900">Total</span><span id="sumTotal" class="font-bold text-sky-900 text-base">Rp 0</span></div>
+        <div class="flex justify-between pt-1 border-t border-sky-200/60 mt-1">
+          <span class="font-bold text-sky-900">Total</span>
+          <span id="sumTotal" class="font-bold text-sky-900 text-base">Rp 0</span>
+        </div>
       </div>
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
         <button type="button" onclick="printOnly()" class="btn-secondary">🖨️ Cetak Nota</button>
@@ -135,7 +186,13 @@
 <!-- ============ SHARE MODAL ============ -->
 <div id="shareOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
-    <div class="modal-header"><div><h2 id="shareTitle" class="font-bold text-lg text-sky-900">Bagikan</h2><p id="shareSubtitle" class="text-xs text-sky-600">Pilih platform</p></div><button onclick="closeShare()" class="close-btn">✕</button></div>
+    <div class="modal-header">
+      <div>
+        <h2 id="shareTitle" class="font-bold text-lg text-sky-900">Bagikan</h2>
+        <p id="shareSubtitle" class="text-xs text-sky-600">Pilih platform</p>
+      </div>
+      <button onclick="closeShare()" class="close-btn">✕</button>
+    </div>
     <div class="modal-body">
       <div id="sharePreview" class="share-preview"></div>
       <div class="share-grid">
@@ -154,28 +211,67 @@
 <!-- ============ MEMBER MODAL ============ -->
 <div id="memberOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:460px">
-    <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">Member Toko</h2><p class="text-xs text-sky-600">Poin & voucher</p></div><button onclick="closeMember()" class="close-btn">✕</button></div>
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Member Toko</h2>
+        <p class="text-xs text-sky-600">Poin & voucher</p>
+      </div>
+      <button onclick="closeMember()" class="close-btn">✕</button>
+    </div>
     <div class="modal-body">
       <div id="memberLogin" class="space-y-3">
-        <div><label class="form-label">No. WhatsApp</label><input id="loginPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-        <div><label class="form-label">PIN</label><input id="loginPin" type="password" inputmode="numeric" placeholder="4-6 digit" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+        <div>
+          <label class="form-label">No. WhatsApp</label>
+          <input id="loginPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="form-label">PIN</label>
+          <input id="loginPin" type="password" inputmode="numeric" placeholder="4-6 digit" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
         <button onclick="memberLogin()" id="btnLogin" class="btn-primary-full">Masuk</button>
-        <p class="text-center text-xs text-sky-600">Belum member? <a href="#" onclick="event.preventDefault();showMemberRegister()" class="font-bold text-sky-700 underline">Daftar Gratis</a></p>
+        <p class="text-center text-xs text-sky-600">
+          Belum member? <a href="#" onclick="event.preventDefault();showMemberRegister()" class="font-bold text-sky-700 underline">Daftar Gratis</a>
+        </p>
       </div>
       <div id="memberRegister" class="hidden space-y-3">
-        <div><label class="form-label">Nama Lengkap *</label><input id="regName" type="text" placeholder="Nama" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-        <div><label class="form-label">No. WhatsApp *</label><input id="regPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="form-label">PIN (4-6 digit) *</label><input id="regPin" type="password" inputmode="numeric" placeholder="1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-          <div><label class="form-label">Tgl Lahir</label><input id="regBirth" type="date" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+        <div>
+          <label class="form-label">Nama Lengkap *</label>
+          <input id="regName" type="text" placeholder="Nama" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
         </div>
-        <div><label class="form-label">Kode Referral (opsional)</label><input id="regReferral" type="text" placeholder="MBR00001" class="glass-input w-full rounded-xl px-4 py-3 text-sm uppercase"></div>
-        <label class="flex items-start gap-2 text-[11px] text-sky-700"><input id="regConsentPrivacy" type="checkbox" class="mt-0.5"><span>Saya setuju data pribadi saya digunakan untuk program loyalitas.</span></label>
-        <label class="flex items-start gap-2 text-[11px] text-sky-700"><input id="regConsentMarketing" type="checkbox" class="mt-0.5"><span>Saya bersedia menerima promo via WhatsApp (opsional).</span></label>
+        <div>
+          <label class="form-label">No. WhatsApp *</label>
+          <input id="regPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="form-label">PIN (4-6 digit) *</label>
+            <input id="regPin" type="password" inputmode="numeric" placeholder="1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Tgl Lahir</label>
+            <input id="regBirth" type="date" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Kode Referral (opsional)</label>
+          <input id="regReferral" type="text" placeholder="MBR00001" class="glass-input w-full rounded-xl px-4 py-3 text-sm uppercase">
+        </div>
+        <label class="flex items-start gap-2 text-[11px] text-sky-700">
+          <input id="regConsentPrivacy" type="checkbox" class="mt-0.5">
+          <span>Saya setuju data pribadi saya digunakan untuk program loyalitas.</span>
+        </label>
+        <label class="flex items-start gap-2 text-[11px] text-sky-700">
+          <input id="regConsentMarketing" type="checkbox" class="mt-0.5">
+          <span>Saya bersedia menerima promo via WhatsApp (opsional).</span>
+        </label>
         <button onclick="memberRegister()" id="btnRegister" class="btn-primary-full">Daftar Member</button>
-        <p class="text-center text-xs text-sky-600">Sudah punya akun? <a href="#" onclick="event.preventDefault();showMemberLogin()" class="font-bold text-sky-700 underline">Masuk</a></p>
+        <p class="text-center text-xs text-sky-600">
+          Sudah punya akun? <a href="#" onclick="event.preventDefault();showMemberLogin()" class="font-bold text-sky-700 underline">Masuk</a>
+        </p>
       </div>
-      <div id="memberDashboard" class="hidden"><div id="memberDashBody"></div></div>
+      <div id="memberDashboard" class="hidden">
+        <div id="memberDashBody"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -183,7 +279,13 @@
 <!-- ============ ADMIN MODAL ============ -->
 <div id="adminOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:560px">
-    <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">Panel Admin</h2><p class="text-xs text-sky-600">Kelola toko</p></div><button onclick="closeAdmin()" class="close-btn">✕</button></div>
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">Panel Admin</h2>
+        <p class="text-xs text-sky-600">Kelola toko</p>
+      </div>
+      <button onclick="closeAdmin()" class="close-btn">✕</button>
+    </div>
     <div class="modal-body">
       <div id="adminLogin">
         <label class="form-label">Password Admin</label>
@@ -203,69 +305,164 @@
           <button onclick="adminTab('store')" id="tab-store" class="admin-tab">🏪 Toko</button>
         </div>
         <div id="stockAlertBanner" class="hidden mb-3"></div>
+
+        <!-- TAB: ADD PRODUCT -->
         <div id="pane-add" class="space-y-3">
-          <div><label class="form-label">Nama Produk *</label><input id="newName" type="text" placeholder="Produk" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="form-label">Harga (Rp) *</label><input id="newPrice" type="number" placeholder="3500" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-            <div><label class="form-label">Kategori</label><input id="newCategory" type="text" placeholder="Sembako" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+          <div>
+            <label class="form-label">Nama Produk *</label>
+            <input id="newName" type="text" placeholder="Nama produk" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
           </div>
-          <div><label class="form-label">Foto *</label>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="form-label">Harga (Rp) *</label>
+              <input id="newPrice" type="number" placeholder="3500" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+            <div>
+              <label class="form-label">Kategori</label>
+              <input id="newCategory" type="text" placeholder="Sembako" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Foto *</label>
             <label for="newImage" class="upload-box">
               <input id="newImage" type="file" accept="image/*" class="hidden" onchange="previewImage(event)">
-              <div id="uploadPlaceholder" class="upload-placeholder"><div style="font-size:32px">📷</div><p style="font-weight:600;font-size:13px;color:#075985">Klik untuk pilih foto</p><p style="font-size:11px;color:#0ea5e9">JPG/PNG/WEBP • maks 5MB</p></div>
-              <div id="imagePreview" class="hidden"><img id="imagePreviewImg" src="" alt="Preview"><button type="button" onclick="clearImage(event)" class="remove-image-btn">✕</button></div>
+              <div id="uploadPlaceholder" class="upload-placeholder">
+                <div style="font-size:32px">📷</div>
+                <p style="font-weight:600;font-size:13px;color:#075985">Klik untuk pilih foto</p>
+                <p style="font-size:11px;color:#0ea5e9">JPG/PNG/WEBP • maks 5MB</p>
+              </div>
+              <div id="imagePreview" class="hidden">
+                <img id="imagePreviewImg" src="" alt="Preview">
+                <button type="button" onclick="clearImage(event)" class="remove-image-btn">✕</button>
+              </div>
             </label>
           </div>
-          <details class="glass rounded-xl p-3"><summary style="cursor:pointer;font-weight:600;color:#0369a1;font-size:12px">📦 Pengaturan Stok (opsional)</summary>
+          <details class="glass rounded-xl p-3">
+            <summary style="cursor:pointer;font-weight:600;color:#0369a1;font-size:12px">📦 Pengaturan Stok (opsional)</summary>
             <div class="space-y-2 mt-2">
               <div class="grid grid-cols-2 gap-2">
-                <div><label class="form-label">Stok Awal</label><input id="newStock" type="number" placeholder="0" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
-                <div><label class="form-label">Batas Min</label><input id="newLowStock" type="number" placeholder="5" value="5" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
+                <div>
+                  <label class="form-label">Stok Awal</label>
+                  <input id="newStock" type="number" placeholder="0" value="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">Batas Min</label>
+                  <input id="newLowStock" type="number" placeholder="5" value="5" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <div><label class="form-label">Satuan</label><input id="newBaseUnit" type="text" placeholder="pcs" value="pcs" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
-                <div><label class="form-label">SKU</label><input id="newSku" type="text" placeholder="BRG-001" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
+                <div>
+                  <label class="form-label">Satuan</label>
+                  <input id="newBaseUnit" type="text" placeholder="pcs" value="pcs" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">SKU</label>
+                  <input id="newSku" type="text" placeholder="BRG-001" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <div><label class="form-label">HPP</label><input id="newCost" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
-                <div><label class="form-label">Harga Grosir</label><input id="newWholesale" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
+                <div>
+                  <label class="form-label">HPP</label>
+                  <input id="newCost" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                  <label class="form-label">Harga Grosir</label>
+                  <input id="newWholesale" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                </div>
               </div>
-              <div><label class="form-label">Min Qty Grosir</label><input id="newWholesaleMin" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs"></div>
-              <label class="flex items-center gap-2 text-[11px] text-sky-700"><input id="newHasBatch" type="checkbox"><span>Batch & kedaluwarsa</span></label>
-              <label class="flex items-center gap-2 text-[11px] text-sky-700"><input id="newTrackStock" type="checkbox" checked><span>Lacak stok</span></label>
+              <div>
+                <label class="form-label">Min Qty Grosir</label>
+                <input id="newWholesaleMin" type="number" placeholder="0" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-sky-700">
+                <input id="newHasBatch" type="checkbox">
+                <span>Batch & kedaluwarsa</span>
+              </label>
+              <label class="flex items-center gap-2 text-[11px] text-sky-700">
+                <input id="newTrackStock" type="checkbox" checked>
+                <span>Lacak stok</span>
+              </label>
             </div>
           </details>
           <button onclick="addProduct()" id="btnAddProduct" class="btn-primary-full">💾 Simpan Produk</button>
           <p id="adminStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
         </div>
-        <div id="pane-list" class="hidden"><div id="adminProducts" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div></div>
-        <div id="pane-orders" class="hidden"><button onclick="loadOrders()" class="btn-secondary w-full mb-2">↻ Muat Pesanan</button><div id="adminOrders" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div></div>
+
+        <!-- TAB: PRODUCT LIST -->
+        <div id="pane-list" class="hidden">
+          <div id="adminProducts" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- TAB: ORDERS -->
+        <div id="pane-orders" class="hidden">
+          <button onclick="loadOrders()" class="btn-secondary w-full mb-2">↻ Muat Pesanan</button>
+          <div id="adminOrders" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- TAB: MEMBERS -->
         <div id="pane-members" class="hidden">
           <div class="flex gap-1 mb-2">
             <input id="memberSearch" placeholder="Cari nama/HP..." class="glass-input rounded-lg px-3 py-2 text-xs flex-1">
-            <select id="memberTierFilter" class="glass-input rounded-lg px-2 py-2 text-xs"><option>Semua</option><option>Silver</option><option>Gold</option><option>Platinum</option></select>
-            <select id="memberStatusFilter" class="glass-input rounded-lg px-2 py-2 text-xs"><option>Semua</option><option value="active">Aktif</option><option value="blocked">Diblokir</option></select>
+            <select id="memberTierFilter" class="glass-input rounded-lg px-2 py-2 text-xs">
+              <option>Semua</option>
+              <option>Silver</option>
+              <option>Gold</option>
+              <option>Platinum</option>
+            </select>
+            <select id="memberStatusFilter" class="glass-input rounded-lg px-2 py-2 text-xs">
+              <option>Semua</option>
+              <option value="active">Aktif</option>
+              <option value="blocked">Diblokir</option>
+            </select>
             <button onclick="loadAdminMembers()" class="btn-secondary" style="flex:none;padding:8px">🔍</button>
           </div>
           <div id="adminMembers" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
+
+        <!-- TAB: POS -->
         <div id="pane-pos" class="hidden space-y-2">
-          <div><label class="form-label">HP Member *</label><input id="posPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-2 text-sm"></div>
-          <div><label class="form-label">Cari Produk</label><input id="posSearch" type="text" placeholder="Ketik nama..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" oninput="renderPosProducts()"><div id="posProductGrid" class="grid grid-cols-2 gap-1 mt-1 max-h-40 overflow-y-auto"></div></div>
-          <div><label class="form-label">Item di Kasir</label><div id="posCart" class="glass rounded-xl p-2 min-h-[60px]"></div></div>
+          <div>
+            <label class="form-label">HP Member *</label>
+            <input id="posPhone" type="tel" placeholder="08xxxxxxxxxx" class="glass-input w-full rounded-xl px-4 py-2 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Cari Produk</label>
+            <input id="posSearch" type="text" placeholder="Ketik nama..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" oninput="renderPosProducts()">
+            <div id="posProductGrid" class="grid grid-cols-2 gap-1 mt-1 max-h-40 overflow-y-auto"></div>
+          </div>
+          <div>
+            <label class="form-label">Item di Kasir</label>
+            <div id="posCart" class="glass rounded-xl p-2 min-h-[60px]"></div>
+          </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="form-label">Total</label><input id="posTotal" readonly class="glass-input w-full rounded-xl px-3 py-2 text-sm font-bold" value="0"></div>
-            <div><label class="form-label">Voucher</label><input id="posVoucher" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-3 py-2 text-sm uppercase"></div>
+            <div>
+              <label class="form-label">Total</label>
+              <input id="posTotal" readonly class="glass-input w-full rounded-xl px-3 py-2 text-sm font-bold" value="0">
+            </div>
+            <div>
+              <label class="form-label">Voucher</label>
+              <input id="posVoucher" type="text" placeholder="VC..." class="glass-input w-full rounded-xl px-3 py-2 text-sm uppercase">
+            </div>
           </div>
           <button onclick="posSubmit()" class="btn-primary-full">💰 Catat Transaksi</button>
           <p id="posStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
         </div>
-        <div id="pane-analytics" class="hidden"><button onclick="loadAdminAnalytics()" class="btn-secondary w-full mb-2">↻ Muat Laporan</button><div id="adminAnalytics"></div></div>
+
+        <!-- TAB: ANALYTICS -->
+        <div id="pane-analytics" class="hidden">
+          <button onclick="loadAdminAnalytics()" class="btn-secondary w-full mb-2">↻ Muat Laporan</button>
+          <div id="adminAnalytics"></div>
+        </div>
+
+        <!-- TAB: STOCK -->
         <div id="pane-stock" class="hidden">
           <div class="flex gap-1 mb-2">
             <input id="stockSearch" placeholder="Cari nama/SKU..." class="glass-input rounded-lg px-3 py-2 text-xs flex-1" oninput="renderStockProducts()">
             <select id="stockFilter" class="glass-input rounded-lg px-2 py-2 text-xs" onchange="renderStockProducts()">
-              <option value="Semua">Semua</option><option value="low">Menipis</option><option value="out">Habis</option><option value="untracked">Tidak Dilacak</option>
+              <option value="Semua">Semua</option>
+              <option value="low">Menipis</option>
+              <option value="out">Habis</option>
+              <option value="untracked">Tidak Dilacak</option>
             </select>
             <button onclick="loadStockProducts()" class="btn-secondary" style="flex:none;padding:8px">↻</button>
           </div>
@@ -273,6 +470,8 @@
           <button onclick="loadStockAnalytics()" class="btn-secondary w-full mb-2">📊 Muat Analitik Stok</button>
           <div id="stockAnalytics"></div>
         </div>
+
+        <!-- TAB: SETTINGS (POS) -->
         <div id="pane-settings" class="hidden space-y-3">
           <div id="posSettingsStatus" class="glass rounded-xl p-3 text-xs"></div>
           <div class="glass rounded-xl p-3 space-y-2">
@@ -287,16 +486,30 @@
             <button onclick="setPosPin()" class="btn-primary-full" style="padding:10px">🔑 Set / Ubah PIN Kasir</button>
           </div>
         </div>
+
+        <!-- TAB: STORE SETTINGS -->
         <div id="pane-store" class="hidden space-y-3">
           <div class="glass rounded-xl p-3 space-y-2">
             <p class="font-bold text-sky-900 text-sm">🏪 Pengaturan Toko</p>
             <p class="text-[11px] text-sky-600">Data ini muncul di header, struk WA, dan nota thermal. Perubahan langsung berlaku setelah disimpan.</p>
           </div>
-          <div><label class="form-label">Nama Toko *</label><input id="setStoreName" type="text" placeholder="Nama toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-          <div><label class="form-label">Alamat *</label><textarea id="setStoreAddress" rows="2" placeholder="Alamat lengkap toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea></div>
+          <div>
+            <label class="form-label">Nama Toko *</label>
+            <input id="setStoreName" type="text" placeholder="Nama toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+          </div>
+          <div>
+            <label class="form-label">Alamat *</label>
+            <textarea id="setStoreAddress" rows="2" placeholder="Alamat lengkap toko" class="glass-input w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+          </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="form-label">Kota</label><input id="setStoreCity" type="text" placeholder="Kota" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-            <div><label class="form-label">Telepon</label><input id="setStorePhone" type="tel" placeholder="08xxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+            <div>
+              <label class="form-label">Kota</label>
+              <input id="setStoreCity" type="text" placeholder="Kota" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+            <div>
+              <label class="form-label">Telepon</label>
+              <input id="setStorePhone" type="tel" placeholder="08xxx" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
           </div>
           <div>
             <label class="form-label">No. WhatsApp Toko *</label>
@@ -304,16 +517,30 @@
             <p class="text-[10px] text-sky-500 mt-1">Format: <b>62xxx</b> (tanpa +, tanpa 0 depan). Nomor ini menerima order pelanggan.</p>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="form-label">Ongkir (Rp)</label><input id="setStoreOngkir" type="number" placeholder="5000" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
-            <div><label class="form-label">Footer Struk</label><input id="setStoreFooter" type="text" placeholder="Terima kasih" class="glass-input w-full rounded-xl px-4 py-3 text-sm"></div>
+            <div>
+              <label class="form-label">Ongkir (Rp)</label>
+              <input id="setStoreOngkir" type="number" placeholder="5000" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
+            <div>
+              <label class="form-label">Footer Struk</label>
+              <input id="setStoreFooter" type="text" placeholder="Terima kasih" class="glass-input w-full rounded-xl px-4 py-3 text-sm">
+            </div>
           </div>
           <button onclick="saveStoreSettings()" id="btnSaveStoreSettings" class="btn-primary-full">💾 Simpan Pengaturan</button>
           <p id="storeSettingsStatus" class="text-xs text-sky-600 min-h-[18px]"></p>
         </div>
+
+        <!-- LOGOUT -->
         <div class="admin-logout-wrap">
           <div class="admin-logout-divider"><span>atau</span></div>
           <button onclick="logoutAdmin()" class="btn-logout-admin">
-            <span class="btn-logout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+            <span class="btn-logout-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </span>
             <span class="btn-logout-text">Keluar dari Admin</span>
             <span class="btn-logout-badge">🔒</span>
           </button>
@@ -326,10 +553,22 @@
 <!-- ============ PIN MODAL ============ -->
 <div id="pinModal" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
-    <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">🔐 Set PIN Kasir</h2><p class="text-xs text-sky-600">PIN 4-8 digit untuk buka POS</p></div><button onclick="closePinModal()" class="close-btn">✕</button></div>
+    <div class="modal-header">
+      <div>
+        <h2 class="font-bold text-lg text-sky-900">🔐 Set PIN Kasir</h2>
+        <p class="text-xs text-sky-600">PIN 4-8 digit untuk buka POS</p>
+      </div>
+      <button onclick="closePinModal()" class="close-btn">✕</button>
+    </div>
     <div class="modal-body">
-      <div><label class="form-label">PIN Baru *</label><input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm" onkeydown="if(event.key==='Enter')confirmSetPin()"></div>
-      <div><label class="form-label">Konfirmasi PIN *</label><input id="confirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Ulangi PIN" class="glass-input w-full rounded-xl px-4 py-3 text-sm" onkeydown="if(event.key==='Enter')confirmSetPin()"></div>
+      <div>
+        <label class="form-label">PIN Baru *</label>
+        <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="1234" class="glass-input w-full rounded-xl px-4 py-3 text-sm" onkeydown="if(event.key==='Enter')confirmSetPin()">
+      </div>
+      <div>
+        <label class="form-label">Konfirmasi PIN *</label>
+        <input id="confirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Ulangi PIN" class="glass-input w-full rounded-xl px-4 py-3 text-sm" onkeydown="if(event.key==='Enter')confirmSetPin()">
+      </div>
       <div id="pinModalStatus" class="text-xs min-h-[20px]" style="line-height:1.4"></div>
       <div class="flex gap-2 mt-2">
         <button onclick="closePinModal()" class="btn-secondary" style="flex:1">Batal</button>
@@ -358,12 +597,15 @@
   </div>
 </div>
 
+<!-- ============ TOAST & PRINT ============ -->
 <div id="toast" class="toast hide"></div>
 <div id="printArea"></div>
 
+<!-- ============ SCRIPTS ============ -->
 <script src="app.js"></script>
 <script src="member.js"></script>
 <script src="admin-member.js"></script>
 <script src="admin-stock.js"></script>
+
 </body>
 </html>
