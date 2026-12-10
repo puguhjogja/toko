@@ -15,7 +15,7 @@
 
 <div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 
-<!-- HEADER -->
+<!-- ============ HEADER ============ -->
 <header class="header-wrap">
   <div class="glass header-bar">
     <div class="flex items-center gap-3">
@@ -27,14 +27,14 @@
     </div>
     <div class="flex items-center gap-2">
       <button onclick="openSharePromo()" title="Bagikan" class="icon-btn">📢</button>
-      <button id="memberBtn" title="Member" class="icon-btn">👤</button>
+      <button id="memberBtn" onclick="openMember()" title="Member" class="icon-btn">👤</button>
       <button onclick="openAdmin()" title="Admin" class="icon-btn">⚙️</button>
       <button onclick="openCart()" class="icon-btn relative">🛒<span id="cartCount" class="badge-count hidden">0</span></button>
     </div>
   </div>
 </header>
 
-<!-- SEARCH -->
+<!-- ============ SEARCH ============ -->
 <div class="max-w-6xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
   <div class="glass rounded-2xl p-2 flex items-center gap-2">
     <span class="pl-2 text-sky-500">🔍</span>
@@ -47,7 +47,7 @@
   <div id="categories" class="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-1"></div>
 </div>
 
-<!-- PRODUCTS -->
+<!-- ============ PRODUCTS ============ -->
 <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 pb-40">
   <div class="flex items-center justify-between mb-3 px-1">
     <h2 class="font-bold text-sky-900 text-sm">Produk <span id="productCount" class="text-sky-500 font-normal"></span></h2>
@@ -59,7 +59,7 @@
   <div id="products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 </main>
 
-<!-- FLOAT CART -->
+<!-- ============ FLOAT CART ============ -->
 <div id="floatCart" class="float-cart hidden">
   <button onclick="openCart()" class="glass-strong w-full rounded-2xl p-3 flex items-center justify-between hover:scale-[1.02] transition shadow-xl">
     <div class="flex items-center gap-3">
@@ -70,7 +70,7 @@
   </button>
 </div>
 
-<!-- CART DRAWER -->
+<!-- ============ CART DRAWER ============ -->
 <div id="cartOverlay" class="overlay-backdrop hidden" onclick="closeCart()"></div>
 <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
   <div class="glass-strong rounded-3xl h-full flex flex-col overflow-hidden">
@@ -87,7 +87,7 @@
   </div>
 </aside>
 
-<!-- CHECKOUT MODAL -->
+<!-- ============ CHECKOUT MODAL ============ -->
 <div id="checkoutOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:500px">
     <div class="modal-header">
@@ -132,7 +132,7 @@
   </div>
 </div>
 
-<!-- SHARE MODAL -->
+<!-- ============ SHARE MODAL ============ -->
 <div id="shareOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
     <div class="modal-header"><div><h2 id="shareTitle" class="font-bold text-lg text-sky-900">Bagikan</h2><p id="shareSubtitle" class="text-xs text-sky-600">Pilih platform</p></div><button onclick="closeShare()" class="close-btn">✕</button></div>
@@ -151,7 +151,7 @@
   </div>
 </div>
 
-<!-- MEMBER MODAL -->
+<!-- ============ MEMBER MODAL ============ -->
 <div id="memberOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:460px">
     <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">Member Toko</h2><p class="text-xs text-sky-600">Poin & voucher</p></div><button onclick="closeMember()" class="close-btn">✕</button></div>
@@ -180,7 +180,7 @@
   </div>
 </div>
 
-<!-- ADMIN MODAL -->
+<!-- ============ ADMIN MODAL ============ -->
 <div id="adminOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:560px">
     <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">Panel Admin</h2><p class="text-xs text-sky-600">Kelola toko</p></div><button onclick="closeAdmin()" class="close-btn">✕</button></div>
@@ -323,7 +323,7 @@
   </div>
 </div>
 
-<!-- PIN MODAL -->
+<!-- ============ PIN MODAL ============ -->
 <div id="pinModal" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:420px">
     <div class="modal-header"><div><h2 class="font-bold text-lg text-sky-900">🔐 Set PIN Kasir</h2><p class="text-xs text-sky-600">PIN 4-8 digit untuk buka POS</p></div><button onclick="closePinModal()" class="close-btn">✕</button></div>
@@ -339,7 +339,7 @@
   </div>
 </div>
 
-<!-- SUCCESS MODAL -->
+<!-- ============ SUCCESS MODAL ============ -->
 <div id="successOverlay" class="modal-overlay">
   <div class="modal-card glass-strong" style="max-width:380px">
     <div class="modal-body text-center">
