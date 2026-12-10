@@ -1,67 +1,45 @@
 /* =========================================================
-   SUPABASE CLIENT — Guard Robust
+   SUPABASE CLIENT — Guard
+   Tidak crash jika konfigurasi belum diisi (Setup Wizard
+   dari config.js akan tampil di atas)
    ========================================================= */
 let supabaseClient = null;
 let _supabaseInitError = null;
 
-function getConfigValue(name) {
-  try {
-    if (typeof window[name] !== 'undefined' && window[name]) return window[name];
-  } catch (e) {}
-  try {
-    const val = eval(name);
-    if (typeof val !== 'undefined' && val) return val;
-  } catch (e) {}
-  return '';
-}
-
 function initSupabaseClient() {
   _supabaseInitError = null;
 
+  // 1. Cek CDN
   if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
-    _supabaseInitError = 'CDN Supabase tidak ter-load. Cek koneksi atau matikan adblock.';
-    console.error('[Supabase] ❌', _supabaseInitError);
+    _supabaseInitError = 'CDN Supabase tidak ter-load. Cek koneksi internet.';
+    console.error('[Supabase]', _supabaseInitError);
     return null;
   }
-  console.log('[Supabase] ✓ CDN loaded');
 
-  const url = getConfigValue('SUPABASE_URL');
-  const key = getConfigValue('SUPABASE_ANON_KEY');
+  // 2. Ambil config
+  const url = window.SUPABASE_URL || '';
+  const key = window.SUPABASE_ANON_KEY || '';
 
-  console.log('[Supabase] URL:', url || '(kosong)');
-  console.log('[Supabase] Key:', key ? key.substring(0, 30) + '...' : '(kosong)');
-
+  // 3. Jika kosong → Setup Wizard akan muncul (tidak error)
   if (!url || !key) {
-    _supabaseInitError = 'config.js tidak ter-load atau SUPABASE_URL/SUPABASE_ANON_KEY kosong.';
-    console.error('[Supabase] ❌', _supabaseInitError);
+    _supabaseInitError = 'Konfigurasi belum diisi. Setup Wizard sedang tampil.';
+    console.info('[Supabase]', _supabaseInitError);
     return null;
   }
 
-  const urlIsPlaceholder =
-    url === 'GANTI_DENGAN_PROJECT_URL' ||
-    url.includes('xxxxx') ||
-    url === 'https://xxxxxxxxxxxxx.supabase.co';
-
-  const keyIsPlaceholder =
-    key === 'GANTI_DENGAN_ANON_KEY' ||
-    key.includes('...') ||
-    key === 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' ||
-    key.length < 100;
-
-  if (urlIsPlaceholder || keyIsPlaceholder) {
-    _supabaseInitError = 'config.js masih PLACEHOLDER. Isi SUPABASE_URL + SUPABASE_ANON_KEY dari Dashboard → Settings → API.';
-    console.error('[Supabase] ❌', _supabaseInitError);
-    console.error('[Supabase] URL saat ini:', url);
-    console.error('[Supabase] Key saat ini:', key);
-    return null;
-  }
-
+  // 4. Validasi format
   if (!url.startsWith('https://') || !url.includes('.supabase.co')) {
-    _supabaseInitError = 'SUPABASE_URL tidak valid. Format: https://xxxxx.supabase.co';
-    console.error('[Supabase] ❌', _supabaseInitError);
+    _supabaseInitError = 'URL Supabase tidak valid.';
+    console.error('[Supabase]', _supabaseInitError);
+    return null;
+  }
+  if (key.length < 100 || !key.startsWith('eyJ')) {
+    _supabaseInitError = 'Anon key tidak valid.';
+    console.error('[Supabase]', _supabaseInitError);
     return null;
   }
 
+  // 5. Buat client
   if (supabaseClient) return supabaseClient;
   try {
     supabaseClient = window.supabase.createClient(url, key);
@@ -70,7 +48,7 @@ function initSupabaseClient() {
     return supabaseClient;
   } catch (err) {
     _supabaseInitError = 'createClient gagal: ' + err.message;
-    console.error('[Supabase] ❌', _supabaseInitError, err);
+    console.error('[Supabase]', _supabaseInitError, err);
     return null;
   }
 }
@@ -104,21 +82,44 @@ let storeSettingsData = null;
    ========================================================= */
 const $ = id => document.getElementById(id);
 const fmt = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
-const PLACEHOLDER = 'https://placehold.co/300x300/e0f2fe/0284c7?text=No+Image';
+
+// Fallback gambar (SVG inline, tidak butuh internet)
+const IMG_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">' +
+  '<rect fill="#e0f2fe" width="300" height="300"/>' +
+  '<text x="150" y="165" font-size="64" text-anchor="middle" fill="#0284c7">📦</text>' +
+  '</svg>'
+);
 
 function esc(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
-function titleCase(s) { return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
-function loadCart() { try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); } catch { cart = {}; } }
-function saveCart() { localStorage.setItem('cart', JSON.stringify(cart)); }
+
+function titleCase(s) {
+  return String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function loadCart() {
+  try { cart = JSON.parse(localStorage.getItem('cart') || '{}'); }
+  catch { cart = {}; }
+}
+
+function saveCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
 function cartItems() {
   return Object.entries(cart).map(([id, qty]) => {
     const p = products.find(x => String(x.id) === String(id));
     return p ? { ...p, qty } : null;
   }).filter(Boolean);
 }
+
 const cartSubtotal = () => cartItems().reduce((s, i) => s + i.price * i.qty, 0);
 const cartQtyTotal = () => Object.values(cart).reduce((s, q) => s + q, 0);
 
@@ -134,10 +135,12 @@ function toast(msg) {
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.add('hide'), 2200);
 }
+
 function imgTag(url, alt, className, style = '') {
-  const src = url || PLACEHOLDER;
-  return `<img src="${esc(src)}" alt="${esc(alt)}" class="${className}" style="${style}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
+  const src = url || IMG_FALLBACK;
+  return `<img src="${esc(src)}" alt="${esc(alt)}" class="${className}" style="${style}" loading="lazy" onerror="this.onerror=null;this.src='${IMG_FALLBACK}'">`;
 }
+
 function openExternal(url) {
   const win = window.open(url, '_blank', 'noopener,noreferrer');
   if (!win) toast('⚠️ Popup diblokir — izinkan popup');
@@ -153,6 +156,7 @@ async function loadStoreSettings() {
     const { data, error } = await client.from('store_settings')
       .select('*').eq('id', 1).maybeSingle();
     if (error) throw error;
+
     if (data) {
       if (data.store_name) STORE.name = data.store_name;
       if (data.store_address) STORE.address = data.store_address;
@@ -164,19 +168,21 @@ async function loadStoreSettings() {
       window.STORE = STORE;
       const el = $('storeName');
       if (el) el.textContent = titleCase(STORE.name);
-      console.log('[store-settings] Loaded:', STORE);
     }
-    // Cache ke localStorage untuk POS offline
-    localStorage.setItem('store_settings_cache', JSON.stringify({
-      name: STORE.name,
-      address: STORE.address,
-      city: STORE.city,
-      phone: STORE.phone,
-      wa: STORE.wa,
-      footerMsg: STORE.footerMsg
-    }));
+
+    // Cache untuk POS offline
+    try {
+      localStorage.setItem('store_settings_cache', JSON.stringify({
+        name: STORE.name,
+        address: STORE.address,
+        city: STORE.city,
+        phone: STORE.phone,
+        wa: STORE.wa,
+        footerMsg: STORE.footerMsg
+      }));
+    } catch (e) {}
   } catch (err) {
-    console.warn('[store-settings] Gagal load, pakai config.js:', err.message);
+    console.warn('[store-settings] Gagal load:', err.message);
   }
 }
 
@@ -240,7 +246,7 @@ async function saveStoreSettings() {
     if (data?.error) throw new Error(data.error);
 
     await loadStoreSettings();
-    refreshAll(); // ← update ongkir di cart + header
+    refreshAll();
 
     status.style.color = '#15803d';
     status.innerHTML = '✅ Pengaturan tersimpan!';
@@ -269,18 +275,12 @@ async function loadProducts(showToast = false) {
   let client;
   try { client = getClient(); }
   catch (err) {
+    // Jika config belum diisi, wizard akan tampil di atas
     $('products').innerHTML = `
-      <div class="col-span-full text-center py-16 text-rose-500">
-        <div class="text-5xl mb-3">⚠️</div>
-        <p class="text-sm font-semibold">Supabase tidak terhubung</p>
-        <p class="text-xs mt-1">${esc(err.message)}</p>
-        <div class="text-[10px] mt-3 text-sky-600 text-left max-w-md mx-auto">
-          <p class="font-bold mb-1">💡 Cara perbaiki:</p>
-          <p>1. Buka Supabase Dashboard → Settings → API</p>
-          <p>2. Copy <b>Project URL</b> + <b>anon key</b></p>
-          <p>3. Paste di <code>config.js</code></p>
-          <p>4. Hard reload (Ctrl+Shift+R)</p>
-        </div>
+      <div class="col-span-full text-center py-16 text-sky-500">
+        <div class="text-5xl mb-3">🔧</div>
+        <p class="text-sm font-semibold">Menunggu konfigurasi</p>
+        <p class="text-xs mt-1">Selesaikan Setup Wizard untuk mulai berjualan</p>
       </div>`;
     return;
   }
@@ -291,15 +291,21 @@ async function loadProducts(showToast = false) {
   let data = null, error = null;
   try {
     const r = await client.from('products').select(FULL).order('created_at', { ascending: false });
-    data = r.data; error = r.error;
+    data = r.data;
+    error = r.error;
   } catch (e) { error = e; }
 
+  // Fallback jika kolom stok belum ada
   if (error && /column.*does not exist/i.test(error.message || '')) {
     console.warn('Kolom stok belum ada, fallback basic');
     const r2 = await client.from('products').select(BASIC).order('created_at', { ascending: false });
     data = (r2.data || []).map(p => ({
-      ...p, stock_qty: 0, low_stock_threshold: 5,
-      base_unit: 'pcs', track_stock: false, has_batch: false
+      ...p,
+      stock_qty: 0,
+      low_stock_threshold: 5,
+      base_unit: 'pcs',
+      track_stock: false,
+      has_batch: false
     }));
     error = r2.error;
   }
@@ -337,7 +343,12 @@ function renderCategories() {
       style="${style}">${esc(c)}</button>`;
   }).join('');
 }
-function setCat(c) { activeCat = c; renderCategories(); renderProducts(); }
+
+function setCat(c) {
+  activeCat = c;
+  renderCategories();
+  renderProducts();
+}
 
 /* =========================================================
    RENDER PRODUK
@@ -347,6 +358,7 @@ function renderProducts() {
     (activeCat === 'Semua' || p.category === activeCat) &&
     (p.name || '').toLowerCase().includes(query.toLowerCase())
   );
+
   $('productCount').textContent = `(${list.length})`;
 
   if (!list.length) {
@@ -367,10 +379,14 @@ function renderProducts() {
     const isLow = isTracked && stock > 0 && stock <= (Number(p.low_stock_threshold) || 5);
     const badge = isOut
       ? '<span class="product-out-badge">HABIS</span>'
-      : isLow ? `<span class="product-low-badge">SISA ${stock}</span>` : '';
+      : isLow
+        ? `<span class="product-low-badge">SISA ${stock}</span>`
+        : '';
+
     return `<div class="product-card ${isOut ? 'is-out' : ''}">
       <button class="product-share" onclick="event.stopPropagation();openShareProduct(${p.id})">📤</button>
-      ${badge}${imgTag(p.image_url, p.name, 'product-img')}
+      ${badge}
+      ${imgTag(p.image_url, p.name, 'product-img')}
       <h3 class="product-name">${esc(p.name)}</h3>
       <p class="product-cat">${esc(p.category || 'Umum')}${isTracked ? ` • stok ${stock}` : ''}</p>
       <div class="product-row">
@@ -378,7 +394,11 @@ function renderProducts() {
         ${isOut
           ? `<span style="font-size:10px;color:#dc2626;font-weight:700">Habis</span>`
           : qty > 0
-            ? `<div class="qty-pill"><button onclick="dec(${p.id})" class="qty-btn">−</button><span class="qty-num">${qty}</span><button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button></div>`
+            ? `<div class="qty-pill">
+                <button onclick="dec(${p.id})" class="qty-btn">−</button>
+                <span class="qty-num">${qty}</span>
+                <button onclick="add(${p.id})" class="qty-btn" style="background:#0ea5e9;color:#fff">+</button>
+              </div>`
             : `<button onclick="add(${p.id})" class="qty-add">+</button>`}
       </div>
     </div>`;
@@ -395,27 +415,48 @@ function add(id) {
   const current = cart[id] || 0;
   if (p.track_stock && current >= Number(p.stock_qty)) return toast(`⚠️ Maks ${p.stock_qty}`);
   cart[id] = current + 1;
-  saveCart(); refreshAll();
+  saveCart();
+  refreshAll();
   toast(`✓ ${p.name}`);
 }
+
 function dec(id) {
   if (!cart[id]) return;
   cart[id]--;
   if (cart[id] <= 0) delete cart[id];
-  saveCart(); refreshAll();
+  saveCart();
+  refreshAll();
 }
-function removeItem(id) { delete cart[id]; saveCart(); refreshAll(); }
-function refreshAll() { renderProducts(); renderCart(); updateBadges(); updateSummary(); }
+
+function removeItem(id) {
+  delete cart[id];
+  saveCart();
+  refreshAll();
+}
+
+function refreshAll() {
+  renderProducts();
+  renderCart();
+  updateBadges();
+  updateSummary();
+}
 
 function updateBadges() {
-  const qty = cartQtyTotal(); const total = cartSubtotal();
+  const qty = cartQtyTotal();
+  const total = cartSubtotal();
+
   const badge = $('cartCount');
   if (badge) {
-    if (qty > 0) { badge.textContent = qty; badge.classList.remove('hidden'); }
-    else badge.classList.add('hidden');
+    if (qty > 0) {
+      badge.textContent = qty;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
   }
+
   const fc = $('floatCart');
-  const drawerOpen = $('cartDrawer').classList.contains('open');
+  const drawerOpen = $('cartDrawer')?.classList.contains('open');
   if (qty > 0 && !drawerOpen) {
     $('floatCount').textContent = `${qty} item`;
     $('floatTotal').textContent = fmt(total);
@@ -426,7 +467,8 @@ function updateBadges() {
 }
 
 function renderCart() {
-  const items = cartItems(); const box = $('cartItems');
+  const items = cartItems();
+  const box = $('cartItems');
   $('cartItemCount').textContent = `${cartQtyTotal()} produk`;
 
   if (!items.length) {
@@ -454,6 +496,7 @@ function renderCart() {
         </div>
       </div>`).join('');
   }
+
   $('cartSubtotal').textContent = fmt(cartSubtotal());
   $('cartShipping').textContent = items.length ? fmt(getOngkir()) : 'Rp 0';
   $('btnCheckout').disabled = !items.length;
@@ -465,6 +508,7 @@ function openCart() {
   $('floatCart').classList.add('hidden');
   renderCart();
 }
+
 function closeCart() {
   $('cartOverlay').classList.add('hidden');
   $('cartDrawer').classList.remove('open');
@@ -478,21 +522,28 @@ function openCheckout() {
   if (!cartItems().length) return;
   closeCart();
   renderOrderSummary();
+
   const vSection = $('memberVoucherSection');
   if (vSection) {
     if (window.memberToken) vSection.classList.remove('hidden');
     else vSection.classList.add('hidden');
   }
+
   $('checkoutOverlay').classList.add('show');
-  setTimeout(() => { const el = $('checkoutForm').elements.nama; if (el) el.focus(); }, 250);
+  setTimeout(() => {
+    const el = $('checkoutForm').elements.nama;
+    if (el) el.focus();
+  }, 250);
 }
+
 function closeCheckout() {
   $('checkoutOverlay').classList.remove('show');
   updateBadges();
 }
 
 function renderOrderSummary() {
-  const items = cartItems(); const sub = cartSubtotal();
+  const items = cartItems();
+  const sub = cartSubtotal();
   $('orderSummary').innerHTML = `
     <p class="font-semibold text-sky-800 mb-1.5">🧾 Ringkasan (${items.length} produk)</p>
     ${items.map(i => `
@@ -505,6 +556,7 @@ function renderOrderSummary() {
     </div>`;
   updateSummary();
 }
+
 function updateSummary() {
   const sub = cartSubtotal();
   const metode = $('checkoutForm')?.elements?.metode?.value || 'Diantar';
@@ -515,6 +567,7 @@ function updateSummary() {
     $('sumTotal').textContent = fmt(sub + ship);
   }
 }
+
 document.addEventListener('change', e => {
   if (e.target && e.target.name === 'metode') updateSummary();
 });
@@ -522,18 +575,25 @@ document.addEventListener('change', e => {
 function gatherOrder() {
   const form = $('checkoutForm');
   if (!form.reportValidity()) return null;
+
   const E = form.elements;
   const items = cartItems().map(i => ({
-    id: i.id, name: i.name, price: i.price,
-    qty: i.qty, unit: i.base_unit || 'pcs'
+    id: i.id,
+    name: i.name,
+    price: i.price,
+    qty: i.qty,
+    unit: i.base_unit || 'pcs'
   }));
+
   if (!items.length) { toast('Keranjang kosong'); return null; }
+
   const metode = E.metode.value;
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const shipping = metode === 'Diantar' ? getOngkir() : 0;
   const now = new Date();
   const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
   const id = 'INV' + ymd + '-' + String(now.getTime()).slice(-5);
+
   return {
     id,
     date: now.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
@@ -552,15 +612,24 @@ function gatherOrder() {
 function buildWAMessage(o, memberInfo) {
   let m = `*PESANAN BARU - ${STORE.name}*\n━━━━━━━━━━━━━━━━━━━\n`;
   m += `No: *${o.id}*\nTgl: ${o.date}\n\n`;
-  m += `*PELANGGAN*\nNama: ${o.customer.name}\nHP: ${o.customer.phone}\nAlamat: ${o.customer.address}\nMetode: ${o.customer.method}\nBayar: ${o.customer.payment}\n`;
+  m += `*PELANGGAN*\n`;
+  m += `Nama: ${o.customer.name}\n`;
+  m += `HP: ${o.customer.phone}\n`;
+  m += `Alamat: ${o.customer.address}\n`;
+  m += `Metode: ${o.customer.method}\n`;
+  m += `Bayar: ${o.customer.payment}\n`;
   if (o.customer.notes) m += `Catatan: ${o.customer.notes}\n`;
+
   m += `\n*DETAIL*\n`;
   o.items.forEach((it, i) => {
     m += `${i + 1}. ${it.name}\n   ${it.qty} × ${fmt(it.price)} = ${fmt(it.qty * it.price)}\n`;
   });
-  m += `\n━━━━━━━━━━━━━━━━━━━\nSubtotal: ${fmt(o.subtotal)}\n`;
+
+  m += `\n━━━━━━━━━━━━━━━━━━━\n`;
+  m += `Subtotal: ${fmt(o.subtotal)}\n`;
   if (memberInfo && memberInfo.total_discount > 0) m += `Diskon: -${fmt(memberInfo.total_discount)}\n`;
-  m += `Ongkir: ${fmt(o.shipping)}\n*TOTAL: ${fmt(o.total)}*\n`;
+  m += `Ongkir: ${fmt(o.shipping)}\n`;
+  m += `*TOTAL: ${fmt(o.total)}*\n`;
   if (memberInfo && memberInfo.points_earned > 0) m += `Poin: +${memberInfo.points_earned}\n`;
   m += `\nMohon konfirmasi 🙏`;
   return m;
@@ -570,12 +639,16 @@ async function submitOrder(e) {
   e.preventDefault();
   const order = gatherOrder();
   if (!order) return;
+
   const btn = $('btnSubmitOrder');
   const orig = btn.textContent;
-  btn.disabled = true; btn.textContent = '⏳...';
+  btn.disabled = true;
+  btn.textContent = '⏳...';
+
   try {
     const client = getClient();
     let memberInfo = null;
+
     if (window.memberToken && typeof submitOrderWithMember === 'function') {
       const voucherCode = document.getElementById('voucherCode')?.value?.trim() || null;
       const res = await submitOrderWithMember(order, voucherCode);
@@ -584,19 +657,29 @@ async function submitOrder(e) {
       if (memberInfo.total_discount > 0) toast(`✓ Diskon -${fmt(memberInfo.total_discount)}`);
     } else {
       await client.from('orders').insert({
-        id: order.id, customer: order.customer,
-        items: order.items, total: order.total
+        id: order.id,
+        customer: order.customer,
+        items: order.items,
+        total: order.total
       });
     }
+
     lastOrder = { ...order, memberInfo };
     $('printArea').innerHTML = buildReceiptHTML(order, memberInfo);
+
     const url = `https://wa.me/${STORE.wa}?text=${encodeURIComponent(buildWAMessage(order, memberInfo))}`;
     const win = window.open(url, '_blank');
     if (!win) toast('⚠️ Popup diblokir');
+
     closeCheckout();
     showSuccess(order);
-    if (window.memberToken && typeof loadMemberDashboard === 'function') setTimeout(() => loadMemberDashboard(), 500);
-    if (typeof loadStockProducts === 'function' && adminPassword) setTimeout(() => loadStockProducts(), 800);
+
+    if (window.memberToken && typeof loadMemberDashboard === 'function') {
+      setTimeout(() => loadMemberDashboard(), 500);
+    }
+    if (typeof loadStockProducts === 'function' && adminPassword) {
+      setTimeout(() => loadStockProducts(), 800);
+    }
   } catch (err) {
     console.error(err);
     toast('❌ ' + (err.message || 'Gagal'));
@@ -618,24 +701,38 @@ function printOnly() {
 function buildReceiptHTML(o, memberInfo) {
   const line = `<div class="rc-line"></div>`;
   const row = (l, r, style = '') => `<div class="rc-row" style="${style}"><span>${l}</span><span>${r}</span></div>`;
+
   const itemsHtml = o.items.map(it =>
     `<div style="margin-top:3px">${esc(it.name)}</div>${row(`&nbsp;&nbsp;${it.qty} x ${fmt(it.price)}`, fmt(it.qty * it.price))}`
   ).join('');
+
   return `
     <div style="text-align:center;font-weight:bold;font-size:13px">${esc(STORE.name)}</div>
     <div style="text-align:center;font-size:9.5px">${esc(STORE.address)}</div>
     <div style="text-align:center;font-size:9.5px">${esc(STORE.city)}</div>
     <div style="text-align:center;font-size:9.5px">Telp: ${esc(STORE.phone)}</div>
-    ${line}${row('No.', o.id)}${row('Tgl', o.date)}${line}
-    ${row('Pelanggan', esc(o.customer.name))}${row('HP', esc(o.customer.phone))}${row('Metode', esc(o.customer.method))}
-    ${line}<div style="font-weight:bold;font-size:10.5px;margin-bottom:2px">ITEM</div>${itemsHtml}${line}
+    ${line}
+    ${row('No.', o.id)}
+    ${row('Tgl', o.date)}
+    ${line}
+    ${row('Pelanggan', esc(o.customer.name))}
+    ${row('HP', esc(o.customer.phone))}
+    ${row('Metode', esc(o.customer.method))}
+    ${line}
+    <div style="font-weight:bold;font-size:10.5px;margin-bottom:2px">ITEM</div>
+    ${itemsHtml}
+    ${line}
     ${row('Subtotal', fmt(o.subtotal))}
     ${memberInfo && memberInfo.total_discount > 0 ? row('Diskon', `-${fmt(memberInfo.total_discount)}`) : ''}
     ${row('Ongkir', fmt(o.shipping))}
     ${row('TOTAL', `<b>${fmt(o.total)}</b>`, 'font-size:12.5px;font-weight:bold')}
     ${memberInfo && memberInfo.points_earned > 0 ? `${line}${row('Poin', `+${memberInfo.points_earned}`)}` : ''}
-    ${line}<div style="font-size:9.5px;text-align:center;margin-top:2px"><b>Alamat:</b><br>${esc(o.customer.address)}</div>
-    ${line}<div style="text-align:center;font-size:10.5px;margin-top:3px">${esc(STORE.footerMsg || 'Terima kasih 🙏')}</div>
+    ${line}
+    <div style="font-size:9.5px;text-align:center;margin-top:2px">
+      <b>Alamat:</b><br>${esc(o.customer.address)}
+    </div>
+    ${line}
+    <div style="text-align:center;font-size:10.5px;margin-top:3px">${esc(STORE.footerMsg || 'Terima kasih 🙏')}</div>
     <div style="height:8mm"></div>`;
 }
 
@@ -644,15 +741,20 @@ function showSuccess(order) {
   $('successTotal').textContent = fmt(order.total);
   $('successOverlay').classList.add('show');
 }
+
 function printReceipt() {
   if (!lastOrder) return;
   $('printArea').innerHTML = buildReceiptHTML(lastOrder, lastOrder.memberInfo);
   setTimeout(() => window.print(), 150);
 }
+
 function finishOrder() {
   $('successOverlay').classList.remove('show');
-  cart = {}; saveCart(); lastOrder = null;
-  $('checkoutForm').reset(); refreshAll();
+  cart = {};
+  saveCart();
+  lastOrder = null;
+  $('checkoutForm').reset();
+  refreshAll();
   toast('Terima kasih! 🙏');
 }
 
@@ -662,8 +764,14 @@ function finishOrder() {
 function getBaseUrl() { return `${location.origin}${location.pathname}`; }
 function getProductShareUrl(id) { return `${getBaseUrl()}?produk=${encodeURIComponent(id)}`; }
 function getPromoShareUrl() { return `${getBaseUrl()}?promo=1`; }
-function buildProductShareText(p) { return `🛒 *${p.name}*\n💰 ${fmt(p.price)}\n🏪 ${STORE.name}\n\n${getProductShareUrl(p.id)}`; }
-function buildPromoShareText() { return `🏪 *${STORE.name}*\n📍 ${STORE.address}\n\nBelanja via WhatsApp!\n${getPromoShareUrl()}`; }
+
+function buildProductShareText(p) {
+  return `🛒 *${p.name}*\n💰 ${fmt(p.price)}\n🏪 ${STORE.name}\n\n${getProductShareUrl(p.id)}`;
+}
+
+function buildPromoShareText() {
+  return `🏪 *${STORE.name}*\n📍 ${STORE.address}\n\nBelanja via WhatsApp!\n${getPromoShareUrl()}`;
+}
 
 function openShareProduct(id) {
   const p = products.find(x => String(x.id) === String(id));
@@ -672,32 +780,67 @@ function openShareProduct(id) {
   currentShareData = { title: p.name, text: `${p.name} - ${fmt(p.price)}`, fullText: buildProductShareText(p), url };
   $('shareTitle').textContent = 'Bagikan Produk';
   $('shareSubtitle').textContent = 'Pilih platform';
-  $('sharePreview').innerHTML = `${imgTag(p.image_url, p.name, '', 'width:64px;height:64px;object-fit:cover;border-radius:12px;flex-shrink:0')}<div class="share-preview-info"><p class="share-preview-name">${esc(p.name)}</p><p class="share-preview-price">${fmt(p.price)}</p><p class="share-preview-store">🏪 ${esc(STORE.name)}</p></div>`;
+  $('sharePreview').innerHTML = `
+    ${imgTag(p.image_url, p.name, '', 'width:64px;height:64px;object-fit:cover;border-radius:12px;flex-shrink:0')}
+    <div class="share-preview-info">
+      <p class="share-preview-name">${esc(p.name)}</p>
+      <p class="share-preview-price">${fmt(p.price)}</p>
+      <p class="share-preview-store">🏪 ${esc(STORE.name)}</p>
+    </div>`;
   $('shareUrlBox').textContent = url;
   $('shareOverlay').classList.add('show');
 }
+
 function openSharePromo() {
   const url = getPromoShareUrl();
   currentShareData = { title: STORE.name, text: STORE.name, fullText: buildPromoShareText(), url };
   $('shareTitle').textContent = 'Bagikan Toko';
   $('shareSubtitle').textContent = 'Ajak teman';
-  $('sharePreview').innerHTML = `<div class="logo-badge" style="width:64px;height:64px;font-size:28px">🏪</div><div class="share-preview-info"><p class="share-preview-name">${esc(STORE.name)}</p><p class="share-preview-price">${products.length} produk</p><p class="share-preview-store">📍 ${esc(STORE.city)}</p></div>`;
+  $('sharePreview').innerHTML = `
+    <div class="logo-badge" style="width:64px;height:64px;font-size:28px">🏪</div>
+    <div class="share-preview-info">
+      <p class="share-preview-name">${esc(STORE.name)}</p>
+      <p class="share-preview-price">${products.length} produk</p>
+      <p class="share-preview-store">📍 ${esc(STORE.city)}</p>
+    </div>`;
   $('shareUrlBox').textContent = url;
   $('shareOverlay').classList.add('show');
 }
-function closeShare() { $('shareOverlay').classList.remove('show'); currentShareData = null; }
-function shareWhatsApp() { if (currentShareData) openExternal(`https://wa.me/?text=${encodeURIComponent(currentShareData.fullText)}`); }
-function shareFacebook() { if (currentShareData) openExternal(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentShareData.url)}`); }
-function shareTwitter() { if (currentShareData) openExternal(`https://twitter.com/intent/tweet?text=${encodeURIComponent(currentShareData.text)}&url=${encodeURIComponent(currentShareData.url)}`); }
-function shareTelegram() { if (currentShareData) openExternal(`https://t.me/share/url?url=${encodeURIComponent(currentShareData.url)}&text=${encodeURIComponent(currentShareData.text)}`); }
+
+function closeShare() {
+  $('shareOverlay').classList.remove('show');
+  currentShareData = null;
+}
+
+function shareWhatsApp() {
+  if (currentShareData) openExternal(`https://wa.me/?text=${encodeURIComponent(currentShareData.fullText)}`);
+}
+function shareFacebook() {
+  if (currentShareData) openExternal(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentShareData.url)}`);
+}
+function shareTwitter() {
+  if (currentShareData) openExternal(`https://twitter.com/intent/tweet?text=${encodeURIComponent(currentShareData.text)}&url=${encodeURIComponent(currentShareData.url)}`);
+}
+function shareTelegram() {
+  if (currentShareData) openExternal(`https://t.me/share/url?url=${encodeURIComponent(currentShareData.url)}&text=${encodeURIComponent(currentShareData.text)}`);
+}
 async function nativeShare() {
   if (!currentShareData) return;
   if (!navigator.share) return toast('Browser tidak mendukung');
-  try { await navigator.share({ title: currentShareData.title, text: currentShareData.fullText, url: currentShareData.url }); } catch (e) {}
+  try {
+    await navigator.share({
+      title: currentShareData.title,
+      text: currentShareData.fullText,
+      url: currentShareData.url
+    });
+  } catch (e) {}
 }
 async function copyShareLink() {
   if (!currentShareData) return;
-  try { await navigator.clipboard.writeText(currentShareData.url); toast('✓ Disalin'); } catch { toast('Gagal'); }
+  try {
+    await navigator.clipboard.writeText(currentShareData.url);
+    toast('✓ Disalin');
+  } catch { toast('Gagal'); }
 }
 
 function handleDeepLink() {
@@ -727,7 +870,11 @@ function openAdmin() {
   }
   $('adminStatus').textContent = '';
 }
-function closeAdmin() { $('adminOverlay').classList.remove('show'); }
+
+function closeAdmin() {
+  $('adminOverlay').classList.remove('show');
+}
+
 function loginAdmin() {
   const pw = $('adminPw').value.trim();
   if (!pw) return toast('Password wajib');
@@ -740,6 +887,7 @@ function loginAdmin() {
   toast('Login ✓');
   if (typeof loadPosSettings === 'function') loadPosSettings();
 }
+
 function logoutAdmin() {
   adminPassword = null;
   sessionStorage.removeItem('admin_pw');
@@ -761,19 +909,42 @@ function adminTab(tab) {
   if (tab === 'analytics' && typeof loadAdminAnalytics === 'function') loadAdminAnalytics();
   if (tab === 'stock' && typeof initStockTab === 'function') initStockTab();
   if (tab === 'pos' && typeof renderPosProducts === 'function') {
-    if (typeof stockProducts !== 'undefined' && !stockProducts.length && typeof loadStockProducts === 'function') loadStockProducts();
-    else { renderPosProducts(); renderPosCart(); }
+    if (typeof stockProducts !== 'undefined' && !stockProducts.length && typeof loadStockProducts === 'function') {
+      loadStockProducts();
+    } else {
+      renderPosProducts();
+      renderPosCart();
+    }
   }
   if (tab === 'settings') loadPosSettings();
   if (tab === 'store') loadStoreSettingsForm();
 }
 
+/* =========================================================
+   PRODUCT MANAGEMENT (ADD/DELETE)
+   ========================================================= */
 function previewImage(e) {
   const file = e.target.files?.[0];
-  const preview = $('imagePreview'), placeholder = $('uploadPlaceholder'), img = $('imagePreviewImg');
-  if (!file) { preview.classList.add('hidden'); placeholder.classList.remove('hidden'); return; }
-  if (!file.type.startsWith('image/')) { toast('File harus gambar'); e.target.value = ''; return; }
-  if (file.size > MAX_IMAGE_MB * 1024 * 1024) { toast(`Maks ${MAX_IMAGE_MB}MB`); e.target.value = ''; return; }
+  const preview = $('imagePreview');
+  const placeholder = $('uploadPlaceholder');
+  const img = $('imagePreviewImg');
+
+  if (!file) {
+    preview.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    return;
+  }
+  if (!file.type.startsWith('image/')) {
+    toast('File harus gambar');
+    e.target.value = '';
+    return;
+  }
+  if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+    toast(`Maks ${MAX_IMAGE_MB}MB`);
+    e.target.value = '';
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = ev => {
     img.src = ev.target.result;
@@ -782,8 +953,10 @@ function previewImage(e) {
   };
   reader.readAsDataURL(file);
 }
+
 function clearImage(e) {
-  e.preventDefault(); e.stopPropagation();
+  e.preventDefault();
+  e.stopPropagation();
   $('newImage').value = '';
   $('imagePreview').classList.add('hidden');
   $('uploadPlaceholder').classList.remove('hidden');
@@ -795,11 +968,16 @@ async function addProduct() {
   const price = Number($('newPrice').value);
   const category = $('newCategory').value.trim() || 'Sembako';
   const file = $('newImage').files?.[0];
-  const status = $('adminStatus'); const btn = $('btnAddProduct');
+  const status = $('adminStatus');
+  const btn = $('btnAddProduct');
+
   if (!name || !price) return toast('Nama & harga wajib');
   if (!file) return toast('Pilih foto dulu');
   if (!adminPassword) return toast('Login dulu');
-  btn.disabled = true; status.textContent = '⏳...';
+
+  btn.disabled = true;
+  status.textContent = '⏳...';
+
   try {
     const client = getClient();
     const fd = new FormData();
@@ -823,8 +1001,9 @@ async function addProduct() {
     if (data?.error) throw new Error(data.error);
 
     status.textContent = '✅ Ditambahkan!';
-    ['newName','newPrice','newCategory','newSku','newCost','newWholesale','newWholesaleMin']
-      .forEach(id => { const el = $(id); if (el) el.value = ''; });
+    ['newName', 'newPrice', 'newCategory', 'newSku', 'newCost', 'newWholesale', 'newWholesaleMin'].forEach(id => {
+      const el = $(id); if (el) el.value = '';
+    });
     if ($('newStock')) $('newStock').value = '0';
     if ($('newLowStock')) $('newLowStock').value = '5';
     if ($('newBaseUnit')) $('newBaseUnit').value = 'pcs';
@@ -843,7 +1022,9 @@ async function addProduct() {
     console.error(err);
     status.textContent = '❌ ' + (err.message || 'Gagal');
     toast('Gagal');
-  } finally { btn.disabled = false; }
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function renderAdminProducts() {
@@ -877,7 +1058,9 @@ async function deleteProduct(id) {
     await loadProducts();
     renderAdminProducts();
     if (typeof loadStockProducts === 'function') loadStockProducts();
-  } catch (err) { toast('Gagal: ' + err.message); }
+  } catch (err) {
+    toast('Gagal: ' + err.message);
+  }
 }
 
 async function loadOrders() {
@@ -914,16 +1097,21 @@ async function loadOrders() {
 }
 
 /* =========================================================
-   MODERN BUTTONS
+   BUTTONS: REFRESH & SEARCH
    ========================================================= */
 async function handleRefresh() {
   const btn = $('btnRefreshProducts');
   if (!btn || btn.disabled) return;
   btn.disabled = true;
   btn.classList.add('is-loading');
-  try { await loadProducts(true); }
-  finally { btn.classList.remove('is-loading'); btn.disabled = false; }
+  try {
+    await loadProducts(true);
+  } finally {
+    btn.classList.remove('is-loading');
+    btn.disabled = false;
+  }
 }
+
 function updateClearBtnVisibility() {
   const btn = $('btnClearSearch');
   if (!btn) return;
@@ -931,9 +1119,6 @@ function updateClearBtnVisibility() {
   else btn.classList.add('is-hidden');
 }
 
-/* =========================================================
-   SEARCH
-   ========================================================= */
 function initSearch() {
   $('search').addEventListener('input', e => {
     query = e.target.value;
@@ -942,6 +1127,7 @@ function initSearch() {
   });
   updateClearBtnVisibility();
 }
+
 function clearSearch() {
   $('search').value = '';
   query = '';
@@ -972,6 +1158,7 @@ async function loadPosSettings() {
     if (el) el.textContent = 'Gagal cek status: ' + err.message;
   }
 }
+
 function renderPosSettings() {
   const el = $('posSettingsStatus');
   if (!el) return;
@@ -985,10 +1172,12 @@ function renderPosSettings() {
     el.style.color = '#991b1b';
   }
 }
+
 async function togglePosOffline() {
   if (!adminPassword) return toast('Login dulu');
   const wantEnabled = !posOfflineConfig.enabled;
   if (!confirm(wantEnabled ? 'Aktifkan POS Offline?' : 'Nonaktifkan POS?')) return;
+
   try {
     const client = getClient();
     const { data, error } = await client.functions.invoke(EDGE_FN_POS_OFFLINE, {
@@ -996,13 +1185,19 @@ async function togglePosOffline() {
     });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
+
     posOfflineConfig = { enabled: data.enabled, device_id: data.device_id };
     renderPosSettings();
     toast(wantEnabled ? '✓ Diaktifkan' : '✓ Dinonaktifkan');
-    if (wantEnabled) setTimeout(() => {
-      if (confirm('Buka POS sekarang?')) window.open('pos-offline.html', '_blank');
-    }, 500);
-  } catch (err) { toast('❌ ' + err.message); }
+
+    if (wantEnabled) {
+      setTimeout(() => {
+        if (confirm('Buka POS sekarang?')) window.open('pos-offline.html', '_blank');
+      }, 500);
+    }
+  } catch (err) {
+    toast('❌ ' + err.message);
+  }
 }
 
 /* =========================================================
@@ -1018,7 +1213,10 @@ function setPosPin() {
   $('pinModal').classList.add('show');
   setTimeout(() => $('newPinInput').focus(), 250);
 }
-function closePinModal() { $('pinModal').classList.remove('show'); }
+
+function closePinModal() {
+  $('pinModal').classList.remove('show');
+}
 
 async function confirmSetPin() {
   const pin1 = $('newPinInput').value.trim();
@@ -1038,7 +1236,7 @@ async function confirmSetPin() {
   try { client = getClient(); }
   catch (err) {
     status.style.color = '#dc2626';
-    status.innerHTML = '❌ ' + esc(err.message) + '<br><small style="color:#0369a1">Cek config.js dan koneksi</small>';
+    status.innerHTML = '❌ ' + esc(err.message);
     return;
   }
 
@@ -1049,13 +1247,11 @@ async function confirmSetPin() {
   status.textContent = 'Mengirim...';
 
   try {
-    console.log('[set-pin] invoking...');
     const { data, error } = await client.functions.invoke(EDGE_FN_POS_OFFLINE, {
       body: { action: 'set-pin', adminPassword, pin: pin1 }
     });
-    console.log('[set-pin] response:', { data, error });
 
-    if (error) throw new Error(error.message || 'Gagal kirim. Pastikan pos-offline sudah di-deploy.');
+    if (error) throw new Error(error.message || 'Gagal kirim');
     if (data?.error) throw new Error(data.error + (data.hint ? ' — ' + data.hint : ''));
     if (!data?.ok || !data?.pin_hash) throw new Error('Server tidak konfirmasi PIN');
 
@@ -1065,7 +1261,6 @@ async function confirmSetPin() {
     toast('✓ PIN diset');
     setTimeout(() => closePinModal(), 1200);
   } catch (err) {
-    console.error('[set-pin] ERROR:', err);
     const msg = err.message || 'Gagal';
     status.style.color = '#dc2626';
     status.innerHTML = '❌ ' + esc(msg);
@@ -1082,7 +1277,10 @@ async function confirmSetPin() {
     btn.textContent = orig;
   }
 }
-function openPosOfflinePage() { window.open('pos-offline.html', '_blank'); }
+
+function openPosOfflinePage() {
+  window.open('pos-offline.html', '_blank');
+}
 
 /* =========================================================
    INIT
@@ -1090,6 +1288,21 @@ function openPosOfflinePage() { window.open('pos-offline.html', '_blank'); }
 (async function init() {
   loadCart();
   initSearch();
+
+  // Cek apakah config sudah diisi
+  const configReady = !!window.SUPABASE_URL && !!window.SUPABASE_ANON_KEY;
+  if (!configReady) {
+    // Setup Wizard (dari config.js) akan tampil di atas — tidak crash
+    console.info('[App] Menunggu konfigurasi Supabase dari Setup Wizard');
+    $('products').innerHTML = `
+      <div class="col-span-full text-center py-16 text-sky-500">
+        <div class="text-5xl mb-3">🔧</div>
+        <p class="text-sm font-semibold">Menunggu konfigurasi</p>
+        <p class="text-xs mt-1">Selesaikan Setup Wizard untuk mulai berjualan</p>
+      </div>`;
+    return;
+  }
+
   await loadStoreSettings();
   $('storeName').textContent = titleCase(STORE.name);
   await loadProducts();
