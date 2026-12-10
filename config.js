@@ -13,7 +13,7 @@
 // ═══════════════════════════════════════════════════════════
 // NILAI DEFAULT (fallback jika belum ada konfigurasi)
 // ═══════════════════════════════════════════════════════════
-const _DEFAULT_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co/rest/v1/';
+const _DEFAULT_URL = 'https://rbvvmelujbzhjvkjazxj.supabase.co';
 const _DEFAULT_KEY = 'sb_publishable_xOwP2R-5_4Ltb_3Uox-YOw_Kq7Al5WU';
 
 // ═══════════════════════════════════════════════════════════
